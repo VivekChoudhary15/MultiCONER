@@ -106,7 +106,7 @@ class TrainConfig:
     log_every: int = 50
     # Evaluate on dev every N steps.
     eval_every: int = 500
-    # Early-stopping patience (number of evals without dev-F1 improvement).
+    # Early-stopping patience (number of epochs without a new best dev F1).
     early_stopping_patience: int = 3
     # Mixed precision (False on CPU).
     fp16: bool = False

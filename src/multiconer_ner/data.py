@@ -383,12 +383,12 @@ class NERDataset(Dataset):
         previous_word_idx: Optional[int] = None
         n_ctx = len(context_words)
         for word_idx in encoding.word_ids():
+            # Every subword of a context word is context (used by gated fusion).
+            context_mask.append(word_idx is not None and word_idx < n_ctx)
             if word_idx is None or word_idx == previous_word_idx:
                 labels.append(-100)
-                context_mask.append(False)
             else:
                 labels.append(all_labels[word_idx])
-                context_mask.append(word_idx < n_ctx)
             previous_word_idx = word_idx
 
         return {

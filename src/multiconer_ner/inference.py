@@ -80,7 +80,10 @@ def predict_split(
             labels = batch["labels"]
 
             with torch.autocast("cuda", dtype=torch.bfloat16, enabled=use_amp):
-                logits = model(input_ids=input_ids, attention_mask=attention_mask)["logits"]
+                logits = model(
+                    input_ids=input_ids, attention_mask=attention_mask,
+                    context_mask=batch["context_mask"].to(device),
+                )["logits"]
             preds = model.decode(logits, (labels != -100).to(device))
 
             for i in range(labels.shape[0]):

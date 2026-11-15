@@ -1,0 +1,22 @@
+[2026-11-15 09:32:56] Run directory: logs/run_a4_20261115_093256   (PID 956049)   min_score=1.0 max_entries=3 folds=5 noise=0.3/typo,swap,drop,insert gate_hidden=256
+[2026-11-15 09:32:56] START 1_a4_en  ->  logs/run_a4_20261115_093256/1_a4_en.log
+[2026-11-15 10:40:56] DONE  1_a4_en  (68 min)
+        2026-11-15 10:40:21,848 | INFO | multiconer_ner | EN-English test -> precision=0.6434 recall=0.6435 f1=0.6435
+        2026-11-15 10:40:55,030 | INFO | multiconer_ner | POOLED test -> precision=0.6434 recall=0.6435 f1=0.6435
+[2026-11-15 10:40:56] START 2_a4_multi  ->  logs/run_a4_20261115_093256/2_a4_multi.log
+[2026-11-16 00:02:18] DONE  2_a4_multi  (801 min)
+        2026-11-15 21:54:56,766 | INFO | multiconer_ner | BN-Bangla test -> precision=0.7474 recall=0.7441 f1=0.7457
+        2026-11-15 21:56:11,076 | INFO | multiconer_ner | DE-German test -> precision=0.7118 recall=0.7157 f1=0.7137
+        2026-11-15 22:11:16,037 | INFO | multiconer_ner | EN-English test -> precision=0.6898 recall=0.6846 f1=0.6872
+        2026-11-15 22:26:25,115 | INFO | multiconer_ner | ES-Spanish test -> precision=0.7147 recall=0.7075 f1=0.7111
+        2026-11-15 22:40:40,717 | INFO | multiconer_ner | FA-Farsi test -> precision=0.6667 recall=0.6467 f1=0.6566
+        2026-11-15 22:56:17,980 | INFO | multiconer_ner | FR-French test -> precision=0.7132 recall=0.7114 f1=0.7123
+        2026-11-15 22:57:29,685 | INFO | multiconer_ner | HI-Hindi test -> precision=0.7676 recall=0.7694 f1=0.7685
+        2026-11-15 23:12:38,651 | INFO | multiconer_ner | IT-Italian test -> precision=0.7642 recall=0.7611 f1=0.7626
+        2026-11-15 23:26:50,162 | INFO | multiconer_ner | PT-Portuguese test -> precision=0.7333 recall=0.7262 f1=0.7297
+        2026-11-15 23:41:12,428 | INFO | multiconer_ner | SV-Swedish test -> precision=0.7656 recall=0.7726 f1=0.7691
+        2026-11-15 23:56:52,266 | INFO | multiconer_ner | UK-Ukrainian test -> precision=0.7344 recall=0.7156 f1=0.7249
+        2026-11-15 23:58:15,148 | INFO | multiconer_ner | ZH-Chinese test -> precision=0.6172 recall=0.6232 f1=0.6202
+        2026-11-16 00:02:10,057 | INFO | multiconer_ner | POOLED test -> precision=0.7233 recall=0.7169 f1=0.7201
+[2026-11-16 00:02:18] ALL FINISHED. exit codes: a4_en=0 a4_multi=0
+[2026-11-16 00:02:18] Models: models/{a1a2a3a4_en,a1a2a3a4_multi}  Predictions: outputs/<same>  TensorBoard: runs/

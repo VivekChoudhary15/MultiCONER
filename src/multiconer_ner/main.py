@@ -72,7 +72,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--patience", type=int, default=3,
-        help="Early-stopping patience (number of dev evals without F1 improvement).",
+        help="Early-stopping patience (number of epochs without a new best dev F1).",
     )
     parser.add_argument(
         "--freeze-backbone", action="store_true",

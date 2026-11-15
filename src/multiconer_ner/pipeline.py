@@ -277,6 +277,8 @@ def run_pipeline(config: Config) -> dict:
         use_crf=config.model.use_crf,
         freeze_backbone=config.model.freeze_backbone,
         coarse_head=data_cfg.coarse_head,
+        use_gated_fusion=data_cfg.use_gated_fusion,
+        gated_fusion_hidden=data_cfg.gated_fusion_hidden,
     )
     device = "cuda" if torch.cuda.is_available() else "cpu"
     logger.info(f"Using device: {device}")

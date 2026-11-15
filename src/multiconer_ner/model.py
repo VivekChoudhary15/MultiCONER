@@ -30,18 +30,26 @@ from transformers import AutoModel, AutoConfig, PreTrainedTokenizerBase
 # sentence-only representations.
 # --------------------------------------------------------------------------- #
 class _GatedFusion(nn.Module):
-    """Gated fusion layer: z = g * k + (1 - g) * h.
+    """Gated fusion layer: z_t = g_t * k_t + (1 - g_t) * h_t.
 
     Inspired by DAMO-NLP U-RaNER infusion (post-infusion performed best) and
-    PAI's entity-aware attention mechanism. The gate learns, per token, how
-    much to trust retrieved context vs. the sentence-only representation.
+    PAI's entity-aware attention mechanism. Each sentence token attends over
+    the retrieved-context tokens to get its own knowledge vector k_t, and a
+    per-token gate g_t decides how much of it to use.
+
+    A single mean-pooled context vector shared by all tokens made the gate
+    collapse to 0 (A4 v1), so k_t is token-specific, and the gate starts
+    mostly closed (g ~ 0.05) so it can open where the context helps.
     """
 
-    def __init__(self, hidden_size: int, gate_hidden: int = 256):
+    def __init__(self, hidden_size: int, gate_hidden: int = 256, num_heads: int = 8,
+                 init_gate_bias: float = -3.0):
         super().__init__()
+        self.attn = nn.MultiheadAttention(hidden_size, num_heads, batch_first=True)
         self.gate_proj = nn.Linear(hidden_size * 2, gate_hidden)
         self.gate_act = nn.ReLU()
         self.gate_out = nn.Linear(gate_hidden, 1)
+        nn.init.constant_(self.gate_out.bias, init_gate_bias)
         self.sigmoid = nn.Sigmoid()
 
     def forward(
@@ -49,38 +57,26 @@ class _GatedFusion(nn.Module):
         sequence_output: torch.Tensor,
         context_mask: torch.BoolTensor,
     ) -> torch.Tensor:
-        """Apply gated fusion to sequence output.
+        """Args: sequence_output (B, T, H) backbone states (context + sentence);
+        context_mask (B, T) True at context subword positions.
+        Returns (B, T, H) with fusion applied at sentence positions."""
+        has_context = context_mask.any(dim=1)  # (B,)
+        # Rows without context attend everywhere (avoids an all-masked softmax,
+        # which gives NaN); their output is discarded below.
+        key_padding_mask = ~context_mask & has_context.unsqueeze(1)
+        knowledge, _ = self.attn(
+            sequence_output, sequence_output, sequence_output,
+            key_padding_mask=key_padding_mask, need_weights=False,
+        )  # (B, T, H): k_t for every token
 
-        Args:
-            sequence_output: (B, T, H) backbone hidden states (context + sentence)
-            context_mask: (B, T) bool, True for context token positions
+        gate_input = torch.cat([sequence_output, knowledge], dim=-1)  # (B, T, 2H)
+        gate = self.sigmoid(self.gate_out(self.gate_act(self.gate_proj(gate_input))))  # (B, T, 1)
 
-        Returns:
-            fused_output: (B, T, H) with gated fusion applied at sentence positions
-        """
-        B, T, H = sequence_output.shape
-
-        # Pool context: mean over context token positions
-        context_mask_f = context_mask.float().unsqueeze(-1)  # (B, T, 1)
-        context_sum = (sequence_output * context_mask_f).sum(dim=1)  # (B, H)
-        context_count = context_mask.sum(dim=1, keepdim=True).float().clamp(min=1)
-        context_pooled = context_sum / context_count  # (B, H)
-
-        # Expand context pooled to all positions for gate computation
-        context_pooled_expanded = context_pooled.unsqueeze(1).expand(B, T, H)  # (B, T, H)
-
-        # Compute gate: g = sigmoid(MLP([h; k]))
-        gate_input = torch.cat([sequence_output, context_pooled_expanded], dim=-1)  # (B, T, 2H)
-        gate_logits = self.gate_out(self.gate_act(self.gate_proj(gate_input)))  # (B, T, 1)
-        gate = self.sigmoid(gate_logits)  # (B, T, 1)
-
-        # Fuse: z = g * k + (1 - g) * h
-        fused = gate * context_pooled_expanded + (1 - gate) * sequence_output  # (B, T, H)
-
-        # Zero out context positions (only sentence positions matter for NER)
-        fused = fused * (~context_mask).float().unsqueeze(-1)
-
-        return fused
+        fused = gate * knowledge + (1 - gate) * sequence_output
+        # Sentences without retrieved context keep h unchanged.
+        fused = torch.where(has_context.view(-1, 1, 1), fused, sequence_output)
+        # Zero out context positions (only sentence positions matter for NER).
+        return fused * (~context_mask).unsqueeze(-1).to(fused.dtype)
 
 
 # --------------------------------------------------------------------------- #
@@ -207,6 +203,7 @@ class MultilingualNER(nn.Module):
         self.label2id = label2id
         self.use_crf = use_crf
         self.use_gated_fusion = use_gated_fusion
+        self.gated_fusion_hidden = gated_fusion_hidden
 
         hf_config = AutoConfig.from_pretrained(
             model_name,
@@ -416,6 +413,7 @@ class MultilingualNER(nn.Module):
             "num_labels": self.num_labels,
             "use_crf": self.use_crf,
             "use_gated_fusion": self.use_gated_fusion,
+            "gated_fusion_hidden": self.gated_fusion_hidden,
         }
         with open(output_dir / "model_config.json", "w", encoding="utf-8") as f:
             json.dump(model_cfg, f, indent=2)
@@ -460,6 +458,7 @@ class MultilingualNER(nn.Module):
             label2id=label2id,
             use_crf=model_cfg.get("use_crf", False),
             use_gated_fusion=model_cfg.get("use_gated_fusion", False),
+            gated_fusion_hidden=model_cfg.get("gated_fusion_hidden", 256),
         )
         model.model_name = model_cfg["model_name"]
 
@@ -476,5 +475,9 @@ class MultilingualNER(nn.Module):
         crf_path = output_dir / "crf.bin"
         if model.use_crf and crf_path.exists():
             model.crf.load_state_dict(torch.load(crf_path, map_location="cpu"))
+        if model.gated_fusion is not None:
+            model.gated_fusion.load_state_dict(
+                torch.load(output_dir / "gated_fusion.bin", map_location="cpu")
+            )
 
         return model

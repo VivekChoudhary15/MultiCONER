@@ -1,0 +1,6 @@
+[2026-11-15 07:50:56] waiting for A4 v1 (PID 891876) to finish
+[2026-11-15 09:32:56] A4 v1 finished; starting A4 v2
+Started run_a4.sh (PID 956049), logs in logs/run_a4_20261115_093256/
+  overall : tail -f logs/run_a4_latest/master.log
+  steps   : ls logs/run_a4_latest/
+  stop    : kill -- -$(cat logs/run_a4.pid)

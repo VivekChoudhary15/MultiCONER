@@ -135,7 +135,7 @@ class Trainer:
             for k, v in batch.items()
         }
 
-    def _a3_forward(self, input_ids, attention_mask, labels) -> tuple:
+    def _a3_forward(self, input_ids, attention_mask, labels, context_mask=None) -> tuple:
         """Forward pass plus the weighted A3 auxiliary losses for one view."""
         coarse_labels = None
         if self._fine_to_coarse_tensor is not None:
@@ -148,7 +148,7 @@ class Trainer:
             input_ids=input_ids,
             attention_mask=attention_mask,
             labels=labels,
-            context_mask=batch.get("context_mask"),
+            context_mask=context_mask,
             coarse_labels=coarse_labels,
             # Extra token-level CE on the sentence words, alongside the CRF loss.
             no_context_mask=(labels != -100) if self.lambda_context > 0 else None,
@@ -184,7 +184,8 @@ class Trainer:
 
             with self._autocast():
                 out, loss = self._a3_forward(
-                    batch["input_ids"], batch["attention_mask"], batch["labels"]
+                    batch["input_ids"], batch["attention_mask"], batch["labels"],
+                    batch.get("context_mask"),
                 )
                 kl_loss = torch.tensor(0.0, device=self.device)
 
@@ -194,6 +195,7 @@ class Trainer:
                         batch["noisy_input_ids"],
                         batch["noisy_attention_mask"],
                         batch["noisy_labels"],
+                        batch.get("noisy_context_mask"),
                     )
                     clean_w, noisy_w = self._aligned_word_logits(
                         out["logits"].float(), batch["labels"],
@@ -265,6 +267,7 @@ class Trainer:
                     input_ids=batch["input_ids"],
                     attention_mask=batch["attention_mask"],
                     labels=batch["labels"],
+                    context_mask=batch.get("context_mask"),
                 )
             if out["loss"] is not None:
                 total_loss += out["loss"].item()
@@ -308,14 +311,11 @@ class Trainer:
             self.best_dev_f1 = f1
             self.best_dev_step = step
             self.best_dev_epoch = self.epoch
-            self.patience_counter = 0
             if self.log_cfg.save_best_model:
                 self._save_checkpoint(tag="best")
             print(
                 f"[step {step}] New best dev F1 = {f1:.4f}; saved best checkpoint."
             )
-        else:
-            self.patience_counter += 1
 
     # ------------------------------------------------------------------ #
     # Checkpointing / resume
@@ -489,6 +489,7 @@ class Trainer:
         """Run the full training loop. Returns the training history."""
         for epoch in range(self.epoch, self.train_cfg.num_train_epochs):
             self.epoch = epoch + 1
+            best_before_epoch = self.best_dev_f1
             train_loss = self._train_epoch()
             print(f"Epoch {self.epoch}: train_loss={train_loss:.4f}")
 
@@ -496,6 +497,12 @@ class Trainer:
             self._log_dev(dev_metrics, step=self.global_step)
             self._record_history(epoch, train_loss, dev_metrics)
             self._maybe_save_best(dev_metrics, step=self.global_step)
+            # Patience counts epochs without a new best dev F1 (from any of the
+            # epoch's evals), not the frequent mid-epoch evals.
+            if self.best_dev_f1 > best_before_epoch:
+                self.patience_counter = 0
+            else:
+                self.patience_counter += 1
 
             if self.log_cfg.save_every_epoch:
                 self._save_checkpoint(tag=f"epoch{self.epoch}", full_state=True)
@@ -509,7 +516,7 @@ class Trainer:
             if self.patience_counter >= self.train_cfg.early_stopping_patience:
                 print(
                     "Early stopping triggered (no dev-F1 improvement for "
-                    f"{self.train_cfg.early_stopping_patience} evals)."
+                    f"{self.train_cfg.early_stopping_patience} epochs)."
                 )
                 break
 
