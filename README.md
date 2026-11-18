@@ -12,8 +12,10 @@ HuggingFace Transformers (XLM-RoBERTa / mDeBERTa) with PyTorch.
 | **A1** | Retrieval | ✅ Done | Offline Wikipedia/Wikidata BM25 index; retrieved context injected into model input; flag-gated (`--use-retrieval`) |
 | **A2** | Context filter | ✅ Done | Relevance thresholding; limits context entries; skips low-confidence retrieval; flag-gated (A2 flags) |
 | **A3** | Noise-robust training | ✅ Done | Character-level noise augmentation; KL divergence (clean vs noisy); auxiliary coarse head; flag-gated (`--noise-training`) |
+| **A4** | Gated fusion | ✅ Done | Learnable per-token gate `z = g*k_context + (1-g)*h_sentence` (inspired by DAMO-NLP U-RaNER infusion + PAI entity-aware attention); flag-gated (`--use-gated-fusion`) |
+| **A5** | Ensemble | ✅ Done | Logits averaging across multiple trained models (different seeds/backbones/configs); flag-gated (`--ensemble-model-dirs`) |
 
-The pipeline does **not yet** include A4–A5 (gated fusion, ensemble). Those are planned on top of A3.
+All five stages (A0–A5) are now implemented.
 
 ## Repository layout
 
@@ -25,14 +27,15 @@ MultiCoNER/
 ├── src/multiconer_ner/       # pipeline package
 │   ├── config.py             # all hyperparameters / paths (A0 + A1 + A2 + A3 config)
 │   ├── data.py               # CoNLL parser, BIO repair, label alignment, DataLoaders, context support, NoiseAugmenter
-│   ├── model.py              # MultilingualNER (XLM-R + CRF head, coarse head, save/load)
-│   ├── trainer.py            # train/val loop, TensorBoard, checkpoints, early stopping on dev F1, A3 dual-pass training
+│   ├── model.py              # MultilingualNER (XLM-R + CRF head, coarse head, gated fusion, save/load)
+│   ├── trainer.py            # train/val loop, TensorBoard, checkpoints, early stopping on dev F1, A3 dual-pass training, A4 gated fusion forward
 │   ├── evaluate.py           # seqeval P/R/F1 overall & per entity type
 │   ├── inference.py          # prediction + CoNLL/JSON output (context-aware)
 │   ├── kb.py                 # KBIndex: offline BM25 index (Stage A1)
 │   ├── retriever.py          # Retriever: context formatting + A2 relevance filter + A2 k-fold
-│   ├── pipeline.py           # orchestrate train -> evaluate -> predict -> save (A0 + A1 + A2 + A3)
-│   └── main.py               # CLI entry point (A0 + A1 + A2 + A3 flags)
+│   ├── ensemble.py           # Stage A5: ensemble prediction (logit averaging across models)
+│   ├── pipeline.py           # orchestrate train -> evaluate -> predict -> save (A0 + A1 + A2 + A3) + A5 ensemble inference
+│   └── main.py               # CLI entry point (A0 + A1 + A2 + A3 + A4 + A5 flags)
 ├── models/                   # saved models (created at runtime)
 ├── runs/                     # TensorBoard event files (created at runtime)
 ├── outputs/                  # test predictions & metrics (created at runtime)
@@ -186,6 +189,32 @@ python -m src.multiconer_ner.main \
     --coarse-head \
     --epochs 5 \
     --batch-size 16
+
+### 7. Stage A4: Gated fusion
+
+A4 adds a learnable per-token gate that decides how much to trust retrieved context vs. sentence-only representations (inspired by DAMO-NLP U-RaNER infusion + PAI entity-aware attention):
+
+```bash
+# Train with gated fusion
+python -m src.multiconer_ner.main \
+    --language EN-English \
+    --use-retrieval \
+    --kb-index-dir ./kb_index \
+    --retrieval-min-score 1.0 \
+    --max-context-entries 3 \
+    --skip-low-confidence \
+    --use-gated-fusion \
+    --gated-fusion-hidden 256 \
+    --epochs 5 \
+    --batch-size 16
+
+# Full pipeline: A1 + A2 + A3 + A4
+python -m src.multiconer_ner.main --language EN-English \
+    --use-retrieval --kb-index-dir ./kb_index --retrieval-min-score 1.0 \
+    --max-context-entries 3 --skip-low-confidence \
+    --noise-training --noise-rate 0.3 --coarse-head \
+    --use-gated-fusion \
+    --epochs 5 --batch-size 16 --amp
 ```
 
 ### CLI options
@@ -222,15 +251,22 @@ python -m src.multiconer_ner.main \
 | `--noise-lambda-coarse` | 0.5 | **Stage A3:** Weight for coarse head loss. |
 | `--noise-lambda-context` | 0.3 | **Stage A3:** Weight for no-context loss. |
 | `--noise-lambda-kl` | 1.0 | **Stage A3:** Weight for KL divergence (clean vs noisy). |
+| `--use-gated-fusion` | off | **Stage A4:** Enable gated fusion to trust/ignore context per token. |
+| `--gated-fusion-hidden` | 256 | **Stage A4:** Hidden size for gated fusion MLP. |
+| `--ensemble-model-dirs` | None | **Stage A5:** Comma-separated list of model directories to ensemble (e.g. `models/exp1/best_model,models/exp2/best_model`). |
+| `--ensemble-method` | average | **Stage A5:** Ensemble aggregation method — currently `average` (average logits across models). |
 
 ## Design: flag-driven, retraining required
 
-**Important:** Stages A1, A2, and A3 are **training-time changes**, not inference-only. The model
+**Important:** Stages A1–A4 are **training-time changes**, not inference-only. The model
 must be retrained with the relevant flags because they change the model input or training objective.
-Without the flags, the pipeline runs exactly as A0 (no retrieval, no context, no noise, identical behavior).
+Without the flags, the pipeline runs exactly as A0 (no retrieval, no context, no noise, no gating).
+
+Stage A5 (ensemble) is **inference-only** — no retraining needed. Train multiple models with
+different seeds/configs, then ensemble them at inference time.
 
 ```bash
-# A0 baseline (no retrieval, no noise) — identical to before A1 was added
+# A0 baseline (no retrieval, no noise, no gating) — identical to before A1 was added
 python -m src.multiconer_ner.main --language EN-English --epochs 5
 
 # A1 retrieval (retrains with context)
@@ -238,6 +274,53 @@ python -m src.multiconer_ner.main --language EN-English --use-retrieval --epochs
 
 # A3 noise training (retrains with noisy copies + KL loss)
 python -m src.multiconer_ner.main --language EN-English --noise-training --epochs 5
+
+# A4 gated fusion (retrains with context gating)
+python -m src.multiconer_ner.main --language EN-English --use-gated-fusion --epochs 5
+
+# Full pipeline: A1 + A2 + A3 + A4
+python -m src.multiconer_ner.main --language EN-English \
+    --use-retrieval --kb-index-dir ./kb_index --retrieval-min-score 1.0 \
+    --max-context-entries 3 --skip-low-confidence \
+    --noise-training --noise-rate 0.3 --coarse-head \
+    --use-gated-fusion \
+    --epochs 5 --batch-size 16 --amp
+
+### 8. Stage A5: Ensemble inference
+
+A5 does **not** require retraining. Instead, you train multiple models independently (different seeds, backbones, or configurations) and then combine their predictions at inference time by averaging logits.
+
+```bash
+# Step 1: Train multiple models with different seeds/configs
+python -m src.multiconer_ner.main --language EN-English \
+    --use-retrieval --kb-index-dir ./kb_index --retrieval-min-score 1.0 \
+    --max-context-entries 3 --skip-low-confidence \
+    --noise-training --noise-rate 0.3 --coarse-head \
+    --use-gated-fusion \
+    --epochs 5 --batch-size 16 --amp \
+    --experiment-name ens_seed1
+
+python -m src.multiconer_ner.main --language EN-English \
+    --use-retrieval --kb-index-dir ./kb_index --retrieval-min-score 1.0 \
+    --max-context-entries 3 --skip-low-confidence \
+    --noise-training --noise-rate 0.3 --coarse-head \
+    --use-gated-fusion \
+    --epochs 5 --batch-size 16 --amp \
+    --experiment-name ens_seed2
+
+python -m src.multiconer_ner.main --language EN-English \
+    --use-retrieval --kb-index-dir ./kb_index --retrieval-min-score 1.0 \
+    --max-context-entries 3 --skip-low-confidence \
+    --noise-training --noise-rate 0.3 --coarse-head \
+    --use-gated-fusion \
+    --epochs 5 --batch-size 16 --amp \
+    --experiment-name ens_seed3
+
+# Step 2: Run ensemble inference across the three models
+python -m src.multiconer_ner.main --language EN-English \
+    --ensemble-model-dirs models/ens_seed1/best_model,models/ens_seed2/best_model,models/ens_seed3/best_model \
+    --epochs 1 \
+    --batch-size 32
 ```
 
 ## How A1/A2 work (data layer only)
@@ -281,6 +364,26 @@ This directly addresses the finding that **unfiltered retrieval hurts performanc
 | **Coarse head** (`--coarse-head`) | Auxiliary 13-way classification head (PER, LOC, ORG, PROD, EVT, MISC) provides regularization for fine-grained decisions. |
 | **No-context loss** (`--noise-lambda-context`) | Forces the model to predict entities correctly even without relying on retrieved context. |
 
+**Stage A4 — Gated fusion (model):**
+
+| A4 component | How it works |
+|--------------|--------------|
+| **Gated fusion** (`--use-gated-fusion`) | Learns per-token gate `g = sigmoid(MLP([sentence_hidden; context_pooled]))` to mix sentence representation `h` with retrieved context `k`: `z = g*k + (1-g)*h`. Inspired by DAMO-NLP U-RaNER infusion (post-infusion performed best) and PAI's entity-aware attention. |
+| **Context pooling** | Context tokens are mean-pooled into a single vector; the gate is computed per sentence token using `[h_t; k_pooled]` as input. |
+| **Context masking** | Context token positions are zeroed out after fusion — only sentence positions contribute to NER loss. |
+| **Init bias** | Gate bias initialized to -3.0 so it starts mostly closed (`g ≈ 0.05`), opening only when context helps. |
+
+This directly addresses the finding that **retrieval helps some languages but hurts others** (Bangla/Hindi improve; Chinese/English/Italian decline with naive retrieval). A4 lets the model learn per-token whether to trust context, rather than using a hard threshold.
+
+**Stage A5 — Gated fusion (model):**
+
+| A5 component | How it works |
+|--------------|--------------|
+| **Logit averaging** (`--ensemble-model-dirs`) | Loads multiple trained model directories and averages their token-level logits before decoding. Each model is evaluated independently on the same test sentences, and their logits are averaged (micro-averaged) before the CRF/argmax decoding step. |
+| **Model diversity** | Works best when ensemble members differ — different random seeds, different backbones (xlm-roberta-base vs xlm-roberta-large), or different configurations (with/without CRF, with/without gated fusion, with/without noise training). |
+| **No retraining needed** | Unlike A1–A4, A5 is purely an inference-time ensemble. You train N separate models (each with its own experiment name) and then combine them at prediction time. No retraining is required. |
+| **Per-language evaluation** | The ensemble is evaluated per language (same as single-model evaluation), then pooled for a final micro-averaged score across all languages. |
+
 ## Outputs
 
 After a run you will find:
@@ -289,8 +392,8 @@ After a run you will find:
   - `pipeline_config.json` — full config used (includes all A1/A2/A3 flags)
   - `training_summary.json` — best dev F1, per-language + pooled test metrics
   - `label2id.json`, `id2label.json` — label mappings
-  - `model_config.json` — backbone + num_labels + use_crf + coarse_head
-  - tokenizer files + model weights + `crf.bin`
+  - `model_config.json` — backbone + num_labels + use_crf + coarse_head + use_gated_fusion
+  - tokenizer files + model weights + `crf.bin` + `gated_fusion.bin` (if A4 used)
 - `runs/<experiment_name>/` — TensorBoard logs (`tensorboard --logdir runs`)
 - `outputs/<experiment_name>/<language>/`
   - `test_predictions.conlt` — token<TAB>pred_tag CoNLL predictions
@@ -298,6 +401,11 @@ After a run you will find:
   - `test_metrics.json` — per-language precision/recall/F1 by entity type
 - `outputs/<experiment_name>/pooled_test_metrics.json` — pooled micro metrics
 - `kb_index/entries.json` — offline KB index entries (Stage A1)
+- `outputs/<experiment_name>_ensemble/<language>/`
+  - `test_predictions.conlt` — token<TAB>pred_tag CoNLL predictions (ensemble)
+  - `test_predictions.json` — predictions + true tags (ensemble)
+  - `test_metrics.json` — per-language precision/recall/F1 by entity type (ensemble)
+- `outputs/<experiment_name>_ensemble/pooled_test_metrics.json` — pooled micro metrics (ensemble)
 
 ## Reload a saved model for inference
 
@@ -321,6 +429,8 @@ tags = model.predict_tags(input_ids, attention_mask, word_mask)  # Viterbi-decod
   training on synthetically corrupted data with KL divergence regularization.
 - `pytorch-crf` is required for the CRF head; `rank_bm25` is required for Stage A1
   retrieval. Both are listed in `requirements.txt`.
+- Stage A4 gated fusion adds `gated_fusion.bin` to saved model checkpoints when
+  `--use-gated-fusion` is enabled; the gate is saved/restored automatically.
 
 ## Requirements
 

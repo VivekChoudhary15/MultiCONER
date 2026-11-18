@@ -33,6 +33,7 @@ from .data import (
 from .evaluate import evaluate_predictions, print_report, save_metrics
 from .inference import predict_split, save_conll_predictions, save_predictions_json
 from .data import NoiseAugmenter
+from .ensemble import load_models_from_dirs, predict_split_ensemble
 from .kb import KBIndex
 from .model import MultilingualNER
 from .retriever import Retriever, sentence_mentions
@@ -395,5 +396,78 @@ def run_pipeline(config: Config) -> dict:
     summary["per_language_test"] = pooled_results
     with open(final_model_dir / "training_summary.json", "w", encoding="utf-8") as f:
         json.dump(summary, f, indent=2)
+
+    # ------------------------------------------------------------------ #
+    # 9. Stage A5: Ensemble inference (if multiple model dirs provided).
+    #    Loads multiple trained models and averages their logits for
+    #    more robust predictions.
+    # ------------------------------------------------------------------ #
+    if data_cfg.ensemble_model_dirs:
+        logger.info(
+            f"[A5] Ensemble inference with {len(data_cfg.ensemble_model_dirs)} models: "
+            f"{data_cfg.ensemble_model_dirs}"
+        )
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+        models = load_models_from_dirs(data_cfg.ensemble_model_dirs, device)
+
+        pooled_results_ens: List[dict] = []
+        all_true_ens: List[List[str]] = []
+        all_pred_ens: List[List[str]] = []
+
+        for lang in languages:
+            lang_test_sentences = test_sentences_by_lang[lang]
+            results = predict_split_ensemble(
+                models=models,
+                sentences=lang_test_sentences,
+                tokenizer=tokenizer,
+                label2id=label2id,
+                device=device,
+                batch_size=config.train.val_batch_size,
+                max_length=data_cfg.max_length,
+                lowercase=data_cfg.lowercase,
+                amp=config.train.fp16,
+                retriever=retriever,
+                language=lang,
+                context_max_tokens=data_cfg.context_max_tokens,
+            )
+            true_tags = [r[1] for r in results]
+            pred_tags = [r[2] for r in results]
+            metrics = evaluate_predictions(true_tags, pred_tags)
+
+            lang_pred_dir = (
+                Path(config.log.predictions_dir)
+                / f"{config.log.experiment_name}_ensemble"
+                / lang
+            )
+            save_conll_predictions(results, lang_pred_dir / "test_predictions.conll")
+            save_predictions_json(results, lang_pred_dir / "test_predictions.json")
+            save_metrics(metrics, lang_pred_dir / "test_metrics.json")
+
+            logger.info(
+                f"{lang} [ensemble] test -> precision={metrics['overall_precision']:.4f} "
+                f"recall={metrics['overall_recall']:.4f} f1={metrics['overall_f1']:.4f}"
+            )
+            pooled_results_ens.append(
+                {
+                    "language": lang,
+                    "metrics": {k: v for k, v in metrics.items() if k != "report"},
+                }
+            )
+            all_true_ens.extend(true_tags)
+            all_pred_ens.extend(pred_tags)
+
+        pooled_metrics_ens = evaluate_predictions(all_true_ens, all_pred_ens)
+        pooled_dir_ens = Path(config.log.predictions_dir) / f"{config.log.experiment_name}_ensemble"
+        save_metrics(pooled_metrics_ens, pooled_dir_ens / "pooled_test_metrics.json")
+        logger.info(
+            f"POOLED test [ensemble] -> precision={pooled_metrics_ens['overall_precision']:.4f} "
+            f"recall={pooled_metrics_ens['overall_recall']:.4f} f1={pooled_metrics_ens['overall_f1']:.4f}"
+        )
+        print_report(pooled_metrics_ens)
+
+        summary["pooled_test_metrics_ensemble"] = {
+            k: v for k, v in pooled_metrics_ens.items() if k != "report"
+        }
+        summary["per_language_test_ensemble"] = pooled_results_ens
 
     return summary

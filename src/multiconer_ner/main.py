@@ -170,6 +170,18 @@ def build_parser() -> argparse.ArgumentParser:
         "--gated-fusion-hidden", type=int, default=256,
         help="Hidden size for the gated fusion MLP (Stage A4).",
     )
+    # --- Stage A5: Ensemble flags ---
+    parser.add_argument(
+        "--ensemble-model-dirs", type=str, default=None,
+        help="Comma-separated list of model directories to ensemble (Stage A5). "
+             "Each dir must contain a saved MultilingualNER model.",
+    )
+    parser.add_argument(
+        "--ensemble-method", type=str, default="average",
+        choices=["average"],
+        help="Ensemble aggregation method (Stage A5). Currently only 'average' "
+             "(average logits across models) is supported.",
+    )
     return parser
 
 
@@ -225,6 +237,14 @@ def main() -> None:
     # --- Stage A4: Gated fusion config ---
     config.data.use_gated_fusion = args.use_gated_fusion
     config.data.gated_fusion_hidden = args.gated_fusion_hidden
+
+    # --- Stage A5: Ensemble config ---
+    config.data.use_gated_fusion = args.use_gated_fusion or bool(args.ensemble_model_dirs)
+    config.data.gated_fusion_hidden = args.gated_fusion_hidden
+    config.data.ensemble_model_dirs = (
+        args.ensemble_model_dirs.split(",") if args.ensemble_model_dirs else []
+    )
+    config.data.ensemble_method = args.ensemble_method
 
     run_pipeline(config)
 

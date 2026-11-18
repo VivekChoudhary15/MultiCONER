@@ -68,6 +68,11 @@ class DataConfig:
     use_gated_fusion: bool = False
     gated_fusion_hidden: int = 256
 
+    # --- Stage A5: Ensemble ---
+    ensemble_model_dirs: List[str] = field(default_factory=list)  # List of model dirs to ensemble
+    ensemble_method: str = "average"  # "average" (average logits) or "vote" (majority vote)
+    ensemble_weights: Optional[List[float]] = None  # Optional per-model weights (None = equal)
+
 
 @dataclass
 class ModelConfig:
