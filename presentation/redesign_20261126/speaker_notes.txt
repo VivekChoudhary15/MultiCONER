@@ -1,0 +1,731 @@
+SLIDE 1
+Final presentation. Design reference: Mid PPT.pptx; Arial, purple accents, rounded cards, dark split title. Benchmark numbers throughout follow approved_results.json, which records the user-designated slide-12 results. No repository benchmark reports are read by this builder.
+
+SLIDE 2
+Short text gives few clues; exact boundaries and fine labels both matter.
+
+Define the input as a token sequence and the output as a BIO label at every word. A B tag begins an entity, I continues the same entity type, and O means no entity. There are 33 fine-grained types, leading to 67 BIO labels. For example Lionel Messi is an Athlete, not merely a Person. An exact match requires the correct start, end, and type. A wrong type on the right boundary creates a false positive and a false negative. The model operates on subwords internally, but the supervised and decoded positions are word aligned.
+
+Evidence / references: Sources: Fetahu et al. (2023) [R1, R2]; src/multiconer_ner/evaluate.py
+
+Use these as deployment scenarios, not measured product outcomes. A search query such as dark 2017 needs a media interpretation of Dark; a catalog query must distinguish a vehicle name from a company; a noisy multilingual post can obscure a person or organization. The task matters for linking text to knowledge bases, search indexing, and downstream information extraction. Low context, uncommon names, uncased text, and spelling changes remove cues that standard NER often relies on. We evaluate these stresses through MultiCoNER II rather than claiming a deployed search or healthcare system.
+
+Evidence / references: Sources: MultiCoNER II task description [R1, R2]; examples below are illustrative
+
+XLM-R provides multilingual contextual representations learned by masked language modeling, but cannot always infer rare entity types from a short sentence. CRF adds sequence interactions, but supplies no new factual knowledge. U-RaNER and PAI motivate adding external entity information; we use a simpler cached Wikipedia/BM25 setup. Learned gating is our lightweight knowledge-fusion experiment. Our implementation is inspired by those systems, not a reproduction of their full retrieval pipelines. The design choices are tested using the project’s baseline sequence. We do not claim measured superiority over published systems because their macro-F1 metrics and resources differ.
+
+Evidence / references: References: XLM-R [R3]; U-RaNER [R4]; PAI [R5]; BM25 [R7]
+
+Evidence / references: References: MultiCoNER II [R1,R2]; XLM-R [R3]; U-RaNER [R4]; PAI [R5]
+
+SLIDE 3
+MultiCoNER II • SemEval-2023 Task 2 • CoNLL tokens and BIO tags
+
+Dataset counts and taxonomy are retained from the supplied presentation. Train: 170,824; dev: 8,895; test: 1,991,359. Exclude derived MULTI to avoid double counting. Languages: Bangla, German, English, Spanish, Farsi, French, Hindi, Italian, Portuguese, Swedish, Ukrainian, Chinese. 67 fine BIO labels = O plus B/I for 33 types. Auxiliary labels = O plus B/I for six groups.
+
+SLIDE 4
+The training set is small compared with the multilingual test set.
+
+These are measurements of the repository files, not rounded counts copied from the proposal. Explain the strong imbalance between the much smaller train/dev splits and the large test sets. Test size does not make a language rich in training examples; train counts are the relevant supervision resource. Do not mix the derived multilingual folder into these totals. Corrupted percentages are measured from sentence headers. The statistics script also counts tokens and training type spans for the companion evidence file.
+
+Evidence / references: Source: presentation/dataset_statistics.csv; recomputed from non-empty token sequences
+
+The chart shows sentence counts by language and split, excluding the derived MULTI directory. Most examples are test examples. The pooled micro metric aggregates entity counts and therefore gives more weight to languages with more test entities; it is neither the mean of language F1 values nor the official task’s macro-F1. Training uses equal-probability language sampling with replacement to balance representation, which is a separate choice from evaluation weighting. A small test set should not be described as a low-resource language without inspecting its train split.
+
+Evidence / references: Source: local CoNLL counts; presentation/assets/distribution.png
+
+The chart uses B-tag counts from the training files as entity-span frequencies. It contrasts the eight most common types and six least common types, rather than displaying all 33 on an unreadable axis. There are 168139 KB entries; 41601 have description equal to title, a title-only fallback, so non-empty descriptions are not evidence of substantive information. Entries are created from training mentions and Wikipedia introductory text. The saved qids use wiki-prefixed identifiers, not a complete Wikidata graph. Coverage differs by language, and rare or unseen names may retrieve weak lexical matches.
+
+Evidence / references: Sources: train BIO span counts; kb_index/entries.json; build_kb.py
+
+Evidence / references: Sources: dataset_statistics.csv; evidence.json / train_entity_counts; original CoNLL corruption headers
+
+SLIDE 5
+Added from the supplied dataset-distribution slide. The chart uses exact sentence counts from presentation/dataset_statistics.csv; all three split series are editable. Counts are displayed in thousands on a common 0–300 scale. Test sentences make up 91.7% of the dataset. Training sizes range from 9,632 to 16,778 per language. Eight language test sets contain corrupted sentences, about 28–30% of their samples. Training type counts: HumanSettlement 33,140 versus PrivateCorp 1,485. Uniform language sampling is used for training. Pooled micro-F1 pools entity counts rather than equally weighting languages.
+
+SLIDE 6
+All inputs are copied from the local MultiCoNER II files without spelling correction. Gold labels are reproduced exactly. Train sentence 894: mason musso is Artist and metro station is MusicalGRP. Train sentence 4182: frank matich is Athlete and jaguar d-type is Vehicle. Test sentence 698: stenhan von breuning is OtherPER. Metadata says 6y was changed from by and stenhan from stephan. OtherPER is the dataset fine-grained label, not an interpretation invented for this slide. Real-world uses describe possible applications, not deployed systems or measured outcomes. Paths: dataset/multiconer2023/EN-English/en_train.conll and en_test.conll. 
+This requested slide has been moved into the dataset section. The input sentences and gold labels are actual dataset examples. The applications are illustrative, not deployed products or measured outcomes. Original typos 6y and stenhan are preserved.
+
+SLIDE 7
+Only the first subword of each sentence word receives a BIO label.
+
+Parse sentence headers and token rows, then repair invalid I transitions to B at the beginning of an entity. Build the label map from training tags. Fast tokenizer word IDs align the first subword of each word with its gold tag; continuation subwords, special tokens, and all retrieved-context tokens use ignore index minus 100. Compact only the labeled word positions for CRF training and inference. Dynamic padding is done separately for clean and noisy views. If the maximum sequence length is exceeded, context is shortened first. A sentence that itself exceeds the budget can still be truncated; preserving context does not solve arbitrary long inputs.
+
+Evidence / references: Source: data.py: stream_conll, repair_bio_tags, NERDataset._encode_one, collator
+
+Evidence / references: Source: data.py: CoNLL parsing, repair_bio_tags, NERDataset._encode_one, collator
+
+SLIDE 8
+A5 aggregates three members and includes the final CRF decode.
+
+Verified in src/multiconer_ner/ensemble.py. Each trained member contains an encoder, gated fusion, a fine-label head and a CRF. CRF means Conditional Random Field: it scores whole tag sequences from word emissions and learned start, transition and end parameters. During single-model training it supplies the structured sequence loss. During A5 inference the implementation averages emissions and the three sets of CRF parameters, then runs Viterbi once to return the ensemble BIO path. It does not average F1 numbers or vote on already decoded member tags. Noise augmentation (A3) is training-only.
+
+SLIDE 9
+The same subword-to-word alignment is used for every ensemble member.
+
+XLM-R is a bidirectional transformer pretrained with masked language modeling over 100 languages. Its shared subword vocabulary and parameters allow multilingual representations. Every layer uses multi-head self-attention, residual connections, layer normalization, and a feed-forward block. Attention weights are softmax of scaled query-key similarity; values are aggregated accordingly. Base uses 12 layers, hidden size 768 and 12 attention heads; large uses 24 layers, hidden size 1024 and 16 heads, confirmed in saved configs. The fusion attention is a separate eight-head module. We fine-tune the encoder rather than freezing it and replace the downstream task head with dropout, a 67-way classifier, and CRF.
+
+Evidence / references: Reference: Conneau et al. (2020) [R3]; architecture values from saved config.json
+
+The classifier produces an emission score E_i,k for label k at word i. The CRF adds transition scores between adjacent labels and start/end scores, obtaining a score for a complete tag path. Normalizing over every possible path gives the conditional probability. Training minimizes negative log likelihood; a forward dynamic program computes the log partition, and Viterbi finds the highest-scoring sequence at inference. The CRF sees only first-subword word positions, not prefix or padding positions. A learned transition model encourages plausible BIO sequences, but this implementation does not impose hard illegal-transition masks. Avoid claiming that any unconstrained CRF necessarily guarantees a valid BIO path.
+
+Evidence / references: Sources: model.py:_CRF and _compact; Lafferty et al. [R8]
+
+Evidence / references: Sources: saved backbone configs; model.py; XLM-R [R3]; CRF [R8]
+
+
+
+Sources: Local code, saved predictions and verified metrics • citations in speaker notes
+XLM-R uses masked-language pretraining across 100 languages. CRF score = start + emissions + transitions + end. Loss = -gold score + logsumexp(all path scores); Viterbi finds the highest-score path. Transitions are learned, not hard BIO constraints.
+
+
+
+Sources: Local code, saved predictions and verified metrics • citations in speaker notes
+XLM-R uses masked-language pretraining across 100 languages. CRF score = start + emissions + transitions + end. Loss = -gold score + logsumexp(all path scores); Viterbi finds the highest-score path. Transitions are learned, not hard BIO constraints.
+
+SLIDE 10
+A lexical match can still be irrelevant: filtering is a relevance heuristic.
+
+The chart uses B-tag counts from the training files as entity-span frequencies. It contrasts the eight most common types and six least common types, rather than displaying all 33 on an unreadable axis. There are 168139 KB entries; 41601 have description equal to title, a title-only fallback, so non-empty descriptions are not evidence of substantive information. Entries are created from training mentions and Wikipedia introductory text. The saved qids use wiki-prefixed identifiers, not a complete Wikidata graph. Coverage differs by language, and rare or unseen names may retrieve weak lexical matches.
+
+Evidence / references: Sources: train BIO span counts; kb_index/entries.json; build_kb.py
+
+Build the inventory only from training entity mention strings, fetch Wikipedia intro extracts, and retain title fallback when no extract is available. The saved index has 168139 entries, and inference reuses it offline. Search is per language and based on lowercase whitespace tokens, including character-separated Chinese handling in the context/data preparation. BM25 rewards query-document token overlap with inverse document frequency, term-frequency saturation, and length normalization. The implementation uses k1 1.5 and b 0.75 and floors negative IDF values using epsilon times mean IDF. This is lexical retrieval, not dense search, fuzzy entity linking, or a cross-encoder reranker.
+
+Evidence / references: Sources: scripts/build_kb.py; kb.py:_SparseBM25; Robertson & Zaragoza [R7]
+
+Because the KB inventory is created from labeled training mentions, ordinary training retrieval can return a sentence’s own answer. The code assigns sentences to five random folds and allows a title only if its mention also appears outside that sentence’s fold. A mention shared across folds remains allowed, so this controls direct self-lookup rather than guaranteeing all kinds of train-test independence. Dev and test query the full training-derived index. After retrieval, require BM25 score at least 1.0, keep at most three entries, and skip the prefix entirely if no candidate qualifies. A2 adds both the filter and this fold restriction; its improvement is a bundled comparison.
+
+Evidence / references: Sources: retriever.py: attach_context_kfold, filter_by_score; data.py
+
+Evidence / references: Sources: build_kb.py, kb.py, retriever.py; BM25 [R7]; inspirations [R4,R5]
+
+
+
+Sources: Local code, saved predictions and verified metrics • citations in speaker notes
+
+
+
+Sources: Local code, saved predictions and verified metrics • citations in speaker notes
+
+SLIDE 11
+The encoder already sees context before the post-encoder gate is applied.
+
+For each entity token independently, corrupt it with probability 0.3 by replacing a character, swapping adjacent characters, dropping one, or inserting one. Latin substitutions use keyboard neighbors; non-Latin substitutions draw from characters of the same script seen in training. Chinese single-character tokens use substitution. The labels and word order remain unchanged. Clean and noisy views share model parameters but can have different subword lengths and padding. We align their first-subword emissions by word order before computing KL. The clean target distribution is detached from gradients, while both views also receive supervised losses. Synthetic corruption of entity tokens approximates only part of the test perturbations, which also affect context.
+
+Evidence / references: Sources: data.py: NoiseAugmenter; trainer.py: _a3_forward and _aligned_word_logits
+
+Context-attended knowledge k_t is computed using a separate eight-head attention module: queries are encoder states, while keys and values are restricted to context positions. A small MLP receives the concatenation of the sentence state and knowledge state, applies ReLU and sigmoid, and outputs a scalar gate for each token. The gate combines the two vectors. Its output bias starts at minus three, corresponding roughly to sigmoid minus three, 0.047, before input-dependent activations. Without context, the original state is retained. The decisive limitation is architectural: h_t was already produced by self-attention over prefix and sentence. Closing the post-encoder gate cannot restore a context-free representation.
+
+Evidence / references: Source: model.py:_GatedFusion; eight-head attention; gate MLP hidden size 256
+
+The architecture was intended to selectively trust context, but the logs do not support a strong learned-gating story. All three large pooled members log extremely small gate means and all observed gate-closed fractions equal one near the later recorded epochs. The base pooled A4 score is effectively equal to A3. We should therefore emphasize that performance gains came from the overall system and ensemble rather than asserting successful selective fusion. The precise causal contribution of the gate needs a controlled no-fusion large run. A gate near zero still leaves retrieved context in the encoder state, because the prefix was processed before gating. The earlier missing coarse-head checkpoint files are also a reproducibility limitation of the historical A3/A4 outputs, discussed later.
+
+Evidence / references: Sources: large pooled member training_state.json histories; A3/A4 base test metrics
+
+Evidence / references: Sources: NoiseAugmenter in data.py; trainer.py word alignment; model.py:_GatedFusion
+
+SLIDE 12
+Main sequence loss + auxiliary supervision + clean/noisy consistency
+
+For each view, the loss is the fine CRF negative log likelihood plus 0.5 times coarse cross entropy and 0.3 times extra fine token cross entropy. Add the losses for the clean and noisy views, then add KL of detached clean softmax against noisy softmax, with weight 1.0. PyTorch log-target KL is called with noisy log probabilities as its input and detached clean log probabilities as the target, so the direction is clean to noisy. The distributions are 67-way emission distributions, not CRF sequence marginals. Batchmean divides by the number of aligned word positions because the logits have been flattened to word rows. The misleading historical loss name no_context actually means additional CE on sentence words; retrieved context remains in the encoder input.
+
+Evidence / references: Source: trainer.py:_a3_forward, _train_epoch; model.py loss terms
+
+We fine-tune with AdamW, which uses adaptive first and second moments and decoupled weight decay. Explain that warmup reduces abrupt early updates to the pretrained encoder and the subsequent linear decay reduces the step size toward the end. The peak learning rate is 3e-5 for most runs and 2e-5 for member 3. Gradient norm clipping is 1.0, decay 0.01, warmup ratio 0.1. Fusion-only learning rate multipliers can be 1 or 5. Mixed precision is bf16 on CUDA even though the configuration field is named fp16. Checkpoint selection uses dev F1; patience counts epochs without improvement. These settings are empirical choices rather than demonstrated optimal values.
+
+Evidence / references: Sources: trainer.py optimizer/scheduler; saved pipeline_config.json; AdamW [R9]
+
+Evidence / references: Sources: trainer.py:_a3_forward / _train_epoch; model.py loss terms; AdamW [R9]
+
+SLIDE 13
+Project results use entity micro-F1; the official leaderboard uses macro-F1.
+
+Define TP as predicted spans with exactly correct boundary and type, FP as unmatched predicted spans, and FN as unmatched gold spans. Precision is TP divided by TP plus FP; recall is TP divided by TP plus FN; F1 is their harmonic mean. Pooling first sums counts over languages and entity types. It is not token accuracy, a simple average over languages, or official macro-F1. The official competition ranks systems with macro-F1 across types; therefore published leaderboard numbers cannot be directly compared with our micro-F1 results. The local saved reports contain per-type scores, allowing a separate macro computation in future, but a fair official-track comparison would also need the same evaluation subset and protocol.
+
+Evidence / references: Sources: evaluate.py; seqeval strict IOB2; official leaderboard [R6]
+
+The experiments run with PyTorch and Hugging Face Transformers, using a 24 GB RTX A5000 according to the launch logs and project notes. Base members use batch 16 and large members batch 4; large validation batches are 16. Five epochs and maximum sequence length 256 are common, and no gradient accumulation is configured. Retrieval settings are shared for compatible ensemble members. Multilingual language sampling selects a language uniformly then a sentence within it, with replacement. Every member is selected by its own dev F1; the ensemble uses equal weights. Different seeds are not the only diversity source: member 3 also changes LR and noise rate, and members 2/3 increase fusion LR.
+
+Evidence / references: Sources: saved pipeline_config.json; run_a5.sh; logs/run_a5_large_latest/resume_multi.sh
+
+Evidence / references: Sources: saved pipeline_config.json; evaluate.py (seqeval strict IOB2); official task protocol [R6]
+
+
+
+Sources: Local code, saved predictions and verified metrics • citations in speaker notes
+
+
+
+Sources: Local code, saved predictions and verified metrics • citations in speaker notes
+
+SLIDE 14
+12-language pooled test entity micro-F1 (%) • common scale: 0–100
+
+{
+  "source": "User instruction: slide 12 is final; final A5 pooled F1 is explicitly 84.01. No repository benchmark reports are used.",
+  "metric": "12-language pooled test entity micro-F1 (%)",
+  "stages": {
+    "A0": 70.42,
+    "A1": 65.08,
+    "A2": 73.94,
+    "A3": 78.02,
+    "A4": 84.01,
+    "A5": 84.01
+  },
+  "english_subsets": {
+    "source": "Values displayed on the supplied slide 15, separate from the multilingual pooled score.",
+    "clean": 86.14,
+    "corrupted": 75.53,
+    "gap": 10.61
+  },
+  "derived_deltas": {
+    "A1_minus_A0": -5.34,
+    "A2_minus_A1": 8.86,
+    "A3_minus_A2": 4.08,
+    "A4_minus_A3": 5.99,
+    "A5_minus_A0": 13.59
+  }
+}
+These are the user-designated final reported results. They are not replaced by repository metrics. A4 and explicit final A5 are both 84.01. Staged differences do not isolate individual causal effects. Deltas: retrieval −5.34; filtering +8.86; noise +4.08; gate +5.99 points.
+
+SLIDE 15
+Equal weights combine emissions and CRF scores before final Viterbi decoding.
+
+Final reported A5 pooled test micro-F1 is 84.01. Average emissions and start/transition/end scores, then Viterbi once. Weights are 1/3 each. The final A5 and slide-12 A4 values are both 84.01, so no extra gain over A4 is asserted.
+
+SLIDE 16
+Pooled test micro-F1 (%) • identical 0–100 axis for both bars
+
+This slide compares the final pooled values directly. A pooled score does not determine per-language values, so none are inferred. A0=70.42; A5=84.01; difference=13.59 points. The A5 bar has width 84.01% of the 0–100 scale.
+
+SLIDE 17
+Clean and corrupted English subsets • entity micro-F1 (%)
+
+English subset scores: clean=86.14; corrupted=75.53; difference=10.61 points. These are different sentence populations, not paired versions of the same input, so the difference does not isolate the causal effect of A3. Repository failure modes are analyzed in the following slides.
+
+SLIDE 18
+Counts recomputed from saved prediction files; no final F1 scores are used.
+
+{
+  "coverage": {
+    "a1_multi_retrieval": {
+      "before": {
+        "total_sentences": 20265,
+        "nonempty_label_sentences": 395,
+        "coverage_percent": 1.949,
+        "scored_word_positions": 7582,
+        "empty_sentence_count": 19870,
+        "source": "outputs/a1_multi_retrieval/ZH-Chinese/test_predictions.json",
+        "sha256": "593611a7f84e2f6e48d0a5927f4a381e93b9f299e2f346fbd45b809750d92ff4"
+      },
+      "after": {
+        "total_sentences": 20265,
+        "nonempty_label_sentences": 20265,
+        "coverage_percent": 100.0,
+        "scored_word_positions": 489605,
+        "empty_sentence_count": 0,
+        "source": "outputs/a1_multi_retrieval/ZH-Chinese_rescored/test_predictions.json",
+        "sha256": "6ff27ea6fb40e0b0e3a71522517ce59eed11fccb739197d51a5e6c106e0b16b8",
+        "all_tokens_and_gold_labels_match_source": true
+      }
+    },
+    "a2_multi_kfold": {
+      "before": {
+        "total_sentences": 20265,
+        "nonempty_label_sentences": 683,
+        "coverage_percent": 3.37,
+        "scored_word_positions": 11635,
+        "empty_sentence_count": 19582,
+        "source": "outputs/a2_multi_kfold/ZH-Chinese/test_predictions.json",
+        "sha256": "3439c6ecf1b03835990253f5370be13c94235f9cce23f1bff617096026702bdd"
+      },
+      "after": {
+        "total_sentences": 20265,
+        "nonempty_label_sentences": 20265,
+        "coverage_percent": 100.0,
+        "scored_word_positions": 489605,
+        "empty_sentence_count": 0,
+        "source": "outputs/a2_multi_kfold/ZH-Chinese_rescored/test_predictions.json",
+        "sha256": "e5bb2189657d0a0284a04c684214be8804dce53167c780fec990437a1f5b9dd3",
+        "all_tokens_and_gold_labels_match_source": true
+      }
+    }
+  },
+  "reproduction": {
+    "sentence_index": 0,
+    "original_tokens": [
+      "她",
+      "是",
+      "米",
+      "勒",
+      "德",
+      "·",
+      "菲",
+      "尔",
+      "莫",
+      "尔",
+      "的",
+      "第",
+      "二",
+      "个",
+      "堂",
+      "兄",
+      "."
+    ],
+    "context": "[KB] 佩 列 斯 拉 夫 尔 - 扎 列 斯 基: 佩列斯拉夫尔-扎列斯基（俄語：Переславль-Залесский，羅馬化：Pereslavl-Zalesskiy）是俄罗斯首都莫斯科周边著名的金环上的一座城市，以旅游业闻名。 此城的历史可上溯到1152年。其建立者便是著名的莫斯科的创建者尤里·多尔戈鲁基,他在当地建了一个高8～15米，长2.5米的土堆,那个土堆迄今仍保留着。城内有着著名的主显圣容教堂。 此外城里还有很多教堂，以一个整体的影响让这座小城带给游人以赏心悦目的感觉。这些教堂分别是彼得府主教大教堂（1595年）、亚历山大·涅夫斯基教堂、斯列坚斯克·弗拉基米尔教堂等。 而从城市中最高的哥尔克教堂的顶上可以眺望整个城市。 此外，普列謝耶沃湖國家公園的普列谢耶沃湖南岸有彼得大帝的船博物馆，馆内展有据称是彼得大帝亲自做的“弗鲁茨那”号船等。 [KB] 安 提 莫 斯: 特拉勒斯的安提莫斯（希臘語：Ἀνθέμιος από τις Τράλλεις；英語：Anthemius of Tralles，474年－558年）是希臘籍君士坦丁堡的幾何學教授及建築師，他受查士丁尼一世之命與米利都的伊西多爾合作興建聖索菲亞大教堂。安提莫斯出身自書香世家，是物理學家特拉莫斯的斯特凡努斯五個兒子之一。在他的兄弟當中，狄奧斯科魯斯在特拉勒斯承繼了父親的衣缽；亞歷山大在羅馬成為了當時最有名的醫學家；奧林皮爾斯深諳羅馬法學；而梅特羅多勒斯則是君士坦丁堡出色的語法學家。 作為建築師，他最著名的是在532年君士坦丁堡重建舊聖索菲亞大教堂。他對建造教堂的大膽計劃一度突出了他的知識與無知，他又涉足工程，曾在達拉修建防洪設施。 安提莫斯同時是一位出色的數學家，他解構了橢圓弦線，寫了一本關於圓錐曲線的著作，為日後建造聖索菲亞大教堂複雜的拱形結構奠下基礎。他又在他的著作裡編纂了一個關於醫療設備鏡子構造的研究，為阿拉伯數學家所識，如海什木。 [KB] 菲 德 尔 · 瓦 尔 德 斯 · 拉 莫 斯: 菲德尔·瓦尔德斯·拉莫斯（英語：Fidel Valdez Ramos；1928年3月18日—2022年7月31日，當地中譯藍慕斯），菲律賓第12任總統。他在费迪南德·马科斯独裁統治時期官至菲律宾武装部队副参谋长；1986年在人民力量革命中倒戈相向，使马科斯政府倒台。他是唯一一位從少尉升至菲律宾武装部队参谋長的軍官，亦是菲律賓歷史上唯一的新教徒總統。",
+    "legacy_whitespace_prefix_units": 46,
+    "legacy_sentence_word_positions_after_truncation": 0,
+    "fixed_sentence_word_positions_after_truncation": 17,
+    "original_sentence_words": 17,
+    "legacy_reproduction": "Whitespace prefix splitting followed by end truncation at 256 subwords.",
+    "fix": "CJK character-aware context units plus trimming the prefix to reserve the sentence budget.",
+    "source": "src/multiconer_ner/data.py:NERDataset._context_words and _encode_one"
+  }
+}
+This is lost sentence supervision after encoding, not an absence of retrieved context. Chinese descriptions do not use whitespace as a reliable word boundary. A long prefix consumed the 256-subword input window. A1 had only 395 nonempty sequences; A2 had 683. The repaired outputs contain all 20,265 nonempty sequences and align exactly with source tokens and gold labels. Current encoding splits CJK context into character-aware units and trims trailing context before truncating the input sentence. A fresh tokenizer reproduction on sentence 0 recovers 17/17 words instead of 0/17 with legacy whitespace handling.
+
+SLIDE 19
+Evidence from retrieval logs, saved gate histories and the actual Hindi forward pass.
+
+{
+  "retrieval": {
+    "with_context": 20265,
+    "total_sentences": 20265,
+    "exact_gold_mention_title_in_prefix_percent": 18.1,
+    "caveat": "Exact title overlap is a coverage diagnostic, not a semantic relevance or accuracy score.",
+    "source": "logs/run_a3_20261113_162418/4_a3_multi.log"
+  },
+  "members": [
+    {
+      "member": 1,
+      "seed": 42,
+      "learning_rate": 3e-05,
+      "fusion_lr_multiplier": 1.0,
+      "noise_rate": 0.3,
+      "gate_history": [
+        {
+          "epoch": 1,
+          "mean_gate": 1.0706553969480723e-05,
+          "fraction_below_0_01": 1.0
+        },
+        {
+          "epoch": 2,
+          "mean_gate": 1.8353863146578082e-07,
+          "fraction_below_0_01": 1.0
+        },
+        {
+          "epoch": 3,
+          "mean_gate": 1.9900750984596592e-07,
+          "fraction_below_0_01": 1.0
+        },
+        {
+          "epoch": 4,
+          "mean_gate": 2.6914942638318493e-07,
+          "fraction_below_0_01": 1.0
+        }
+      ]
+    },
+    {
+      "member": 2,
+      "seed": 123,
+      "learning_rate": 3e-05,
+      "fusion_lr_multiplier": 5.0,
+      "noise_rate": 0.3,
+      "gate_history": [
+        {
+          "epoch": 1,
+          "mean_gate": 1.3906318920369517e-10,
+          "fraction_below_0_01": 1.0
+        },
+        {
+          "epoch": 2,
+          "mean_gate": 7.203005077274845e-09,
+          "fraction_below_0_01": 1.0
+        },
+        {
+          "epoch": 3,
+          "mean_gate": 2.5946413796848493e-10,
+          "fraction_below_0_01": 1.0
+        },
+        {
+          "epoch": 4,
+          "mean_gate": 2.166527011175858e-09,
+          "fraction_below_0_01": 1.0
+        }
+      ]
+    },
+    {
+      "member": 3,
+      "seed": 2026,
+      "learning_rate": 2e-05,
+      "fusion_lr_multiplier": 5.0,
+      "noise_rate": 0.2,
+      "gate_history": [
+        {
+          "epoch": 1,
+          "mean_gate": 4.1872757774807076e-09,
+          "fraction_below_0_01": 1.0
+        },
+        {
+          "epoch": 2,
+          "mean_gate": 2.0010750176989575e-08,
+          "fraction_below_0_01": 1.0
+        },
+        {
+          "epoch": 3,
+          "mean_gate": 7.703868040241275e-10,
+          "fraction_below_0_01": 1.0
+        },
+        {
+          "epoch": 4,
+          "mean_gate": 5.533273300020575e-10,
+          "fraction_below_0_01": 1.0
+        }
+      ]
+    }
+  ]
+}
+The 18.1% title-overlap diagnostic is not semantic relevance: it checks whether the prefix names one of the gold entity mentions exactly. Context attachment alone is insufficient. The Hindi query returns a school ahead of the city and supplies no Modi entry, even though every BM25 score passes the threshold. All recorded dev gate_closed_fraction values in the three saved large-member histories equal 1.0: every recorded word gate is below 0.01. The Hindi run also has near-zero mean gates. This indicates the extra post-encoder branch is effectively closed; the encoder itself still attends to context. Member configs differ in seed, learning rate, noise rate and fusion learning-rate multiplier.
+
+SLIDE 20
+Actual model trace • same Hindi sentence, seed 42 • no gold labels supplied
+
+{
+  "retrieved": [
+    {
+      "title": "मॉडर्न स्कूल, नई दिल्ली",
+      "score": 21.584049224853516,
+      "description": "मॉडर्न स्कूल नई दिल्ली में स्थित एक पुराना विद्यालय है। इसकी स्थापना १९२० में लाला रघुबीर सिंह और सोभा सिंह ने किया था।",
+      "selected_by_filter": true
+    },
+    {
+      "title": "नई दिल्ली",
+      "score": 18.433917999267578,
+      "description": "नई दिल्ली (अंग्रेज़ी: New Delhi) भारत की राजधानी है। यह भारत सरकार और राष्ट्रीय राजधानी क्षेत्र दिल्ली सरकार के केंद्र के रूप में कार्य करती है। नई दिल्ली दिल्ली महानगर के भीतर स्थित है, और यह दिल्ली संघ राज्य क्षेत्र के ग्यारह ज़िलों में से एक है। भारत पर अंग्रेज शासनकाल के दौरान सन् 1911 तक भारत की राजधानी कलकत्ता (अब कोलकाता) था। अंग्रेज शासकों ने यह महसूस किया कि देश का शासन बेहतर तरीके से चलाने के लिए कलकत्ता की जगह यदि दिल्‍ली को राजधानी बनाया जाए तो बेहतर होगा क्‍योंकि यहां से शासन का संच",
+      "selected_by_filter": true
+    },
+    {
+      "title": "गुलशन ग्रोवर",
+      "score": 17.35906410217285,
+      "description": "गुलशन ग्रोवर (जन्म: 21 सितंबर, 1955) हिन्दी फ़िल्मों के एक अभिनेता हैं।\nव्यक्तिवत जीवन गुलशन ग्रोवर का जन्म 21सितंबर 1955 में नई दिल्ली में हुआ था।पिता कर्ण सिंह ग्रोवर व माता रामराखी सिंह ग्रोवर थी । इनके पत्नी कशिश ग्रोवर व बेटे संजय ग्रोवर है",
+      "selected_by_filter": true
+    },
+    {
+      "title": "राधा कुमार",
+      "score": 16.434104919433594,
+      "description": "डॉ राधा कुमार एक भारतीय नारीवादी लेखिका और शिक्षाविद् हैं। वे जातीय संघर्ष एवं शांति बहाली विषयों की विशेषज्ञ भी मानी जाती हैं। 28 अप्रैल 2016 को संयुक्त राष्ट्र यूनिवर्सिटी ने उन्हें यूएन यूनिवर्सिटी काउंसिल में सदस्य के रूप में नियुक्त किया है। वर्तमान में वे नई दिल्ली स्थित थिंक टैंक दिल्ली पॉलिसी ग्रुप की महानिदेशक हैं। पूर्व में वे जामिया मिलिया इस्लामिया विश्वविद्यालय दिल्ली में निदेशक रह चुकी हैं।",
+      "selected_by_filter": false
+    },
+    {
+      "title": "एयर इंडिया लिमिटेड",
+      "score": 14.4558744430542,
+      "description": "एअर इंडिया (अंग्रेज़ी: Air India) भारत की ध्वज वाहक विमान सेवा है, जिसका मुख्यालय नई दिल्ली में है। यह ऐर इण्डिया लिमिटेड के पूर्व मालिक, भारत सरकार द्वारा बिक्री पूर्ण करने के बाद टाटा संस की पूर्ण स्वामित्व वाली सहायक कम्पनी टैलेस प्राइवेट लिमिटेड के स्वामित्व में है। यह 102 घरेलू और अन्तर्राष्ट्रीय गन्तव्यों की सेवा करने वाले ऐरबस और बोइङ विमानों का बेड़ा संचालित करता है। सम्पूर्ण भारत में कई केन्द्र नगरों के साथ, इन्दिरा गान्धी अन्तर्राष्ट्रीय विमान क्षेत्र, नई दिल्ली में विमान सेवा का केन्द",
+      "selected_by_filter": false
+    }
+  ],
+  "formatted_context": "[KB] मॉडर्न स्कूल, नई दिल्ली: मॉडर्न स्कूल नई दिल्ली में स्थित एक पुराना विद्यालय है। इसकी स्थापना १९२० में लाला रघुबीर सिंह और सोभा सिंह ने किया था। [KB] नई दिल्ली: नई दिल्ली (अंग्रेज़ी: New Delhi) भारत की राजधानी है। यह भारत सरकार और राष्ट्रीय राजधानी क्षेत्र दिल्ली सरकार के केंद्र के रूप में कार्य करती है। नई दिल्ली दिल्ली महानगर के भीतर स्थित",
+  "retained_context": "[KB] मॉडर्न स्कूल, नई दिल्ली: मॉडर्न स्कूल नई दिल्ली में स्थित एक पुराना विद्यालय है। इसकी स्थापना १९२० में लाला रघुबीर सिंह और सोभा सिंह ने किया था। [KB] नई दिल्ली: नई दिल्ली (अंग्रेज़ी: New Delhi) भारत की राजधानी है। यह भारत सरकार और राष्ट्रीय राजधानी क्षेत्र दिल्ली सरकार के केंद्र के रूप में कार्य करती है। नई दिल्ली दिल्ली महानगर के भीतर स्थित"
+}
+All five BM25 scores exceed 1.0. The entry cap selects the first three. The 64-word context budget includes the school entry and a truncated New Delhi description, leaving no actor text. The top school match is lexical noise. No Narendra Modi entry was retrieved.
+
+SLIDE 21
+The KB prefix and original sentence enter the encoder together.
+
+{
+  "word_alignment": [
+    {
+      "word": "नरेंद्र",
+      "subwords": [
+        "▁नरेंद्र"
+      ],
+      "first_subword_position": 90
+    },
+    {
+      "word": "मोदी",
+      "subwords": [
+        "▁मोदी"
+      ],
+      "first_subword_position": 91
+    },
+    {
+      "word": "ने",
+      "subwords": [
+        "▁ने"
+      ],
+      "first_subword_position": 92
+    },
+    {
+      "word": "नई",
+      "subwords": [
+        "▁नई"
+      ],
+      "first_subword_position": 93
+    },
+    {
+      "word": "दिल्ली",
+      "subwords": [
+        "▁दिल्ली"
+      ],
+      "first_subword_position": 94
+    },
+    {
+      "word": "में",
+      "subwords": [
+        "▁में"
+      ],
+      "first_subword_position": 95
+    },
+    {
+      "word": "भाषण",
+      "subwords": [
+        "▁भाषण"
+      ],
+      "first_subword_position": 96
+    },
+    {
+      "word": "दिया",
+      "subwords": [
+        "▁दिया"
+      ],
+      "first_subword_position": 97
+    },
+    {
+      "word": "।",
+      "subwords": [
+        "▁।"
+      ],
+      "first_subword_position": 98
+    }
+  ],
+  "total_subwords_with_specials": 100,
+  "context_subword_count": 89,
+  "retained_context_word_count": 64
+}
+Encoder shape per member: [1,100,1024]. Emissions: [1,100,67]. Word-level emissions after alignment: [1,9,67]. Gates listed are means over first-subword positions of the nine sentence words. Gates are not confidence probabilities. Near-zero post-encoder gates preserve the sentence states, which have already attended to KB context. A3 noise augmentation, coarse-head supervision and KL are training-only; inference uses the unchanged sentence.
+
+SLIDE 22
+3 members → average emissions + CRF scores → Viterbi → word-level BIO
+
+{
+  "member_predictions": [
+    [
+      "B-Politician",
+      "I-Politician",
+      "O",
+      "B-HumanSettlement",
+      "I-HumanSettlement",
+      "O",
+      "O",
+      "O",
+      "O"
+    ],
+    [
+      "B-Politician",
+      "I-Politician",
+      "O",
+      "B-HumanSettlement",
+      "I-HumanSettlement",
+      "O",
+      "O",
+      "O",
+      "O"
+    ],
+    [
+      "B-Politician",
+      "I-Politician",
+      "O",
+      "B-HumanSettlement",
+      "I-HumanSettlement",
+      "O",
+      "O",
+      "O",
+      "O"
+    ]
+  ],
+  "final_prediction": {
+    "created_at_utc": "2026-11-26T04:54:07.221577+00:00",
+    "sentence": "नरेंद्र मोदी ने नई दिल्ली में भाषण दिया ।",
+    "language": "HI-Hindi",
+    "tokens": [
+      "नरेंद्र",
+      "मोदी",
+      "ने",
+      "नई",
+      "दिल्ली",
+      "में",
+      "भाषण",
+      "दिया",
+      "।"
+    ],
+    "raw_predicted_bio": [
+      "B-Politician",
+      "I-Politician",
+      "O",
+      "B-HumanSettlement",
+      "I-HumanSettlement",
+      "O",
+      "O",
+      "O",
+      "O"
+    ],
+    "predicted_bio": [
+      "B-Politician",
+      "I-Politician",
+      "O",
+      "B-HumanSettlement",
+      "I-HumanSettlement",
+      "O",
+      "O",
+      "O",
+      "O"
+    ],
+    "bio_repair_applied": false,
+    "entities": [
+      {
+        "text": "नरेंद्र मोदी",
+        "type": "Politician",
+        "start_token": 0,
+        "end_token_exclusive": 2
+      },
+      {
+        "text": "नई दिल्ली",
+        "type": "HumanSettlement",
+        "start_token": 3,
+        "end_token_exclusive": 5
+      }
+    ],
+    "selection": {
+      "method": "uniform random from authored candidates, before inference",
+      "seed": 42,
+      "candidates": [
+        "नरेंद्र मोदी ने नई दिल्ली में भाषण दिया ।",
+        "विराट कोहली ने मुंबई में क्रिकेट खेला ।",
+        "अमिताभ बच्चन ने मुंबई में फिल्म की शूटिंग की ।",
+        "सचिन तेंदुलकर का जन्म मुंबई में हुआ था ।",
+        "शाहरुख खान ने नई दिल्ली में पढ़ाई की ।"
+      ]
+    },
+    "model": {
+      "name": "A5 multilingual XLM-R-large, 3-member equal-weight ensemble",
+      "checkpoint_dirs": [
+        "models/a5_large_run_a5_large_20261118_235848_multi_seed1/best_model",
+        "models/a5_large_run_a5_large_20261118_235848_multi_seed2/best_model",
+        "models/a5_large_run_a5_large_20261118_235848_multi_seed3/best_model"
+      ],
+      "weights": [
+        0.3333333333333333,
+        0.3333333333333333,
+        0.3333333333333333
+      ],
+      "decoding": "Average emissions and CRF start/transition/end scores, then Viterbi",
+      "device": "cpu",
+      "precision": "float32",
+      "torch_version": "2.6.0+cu124"
+    },
+    "input_config": {
+      "max_length": 256,
+      "lowercase": false,
+      "context_max_tokens": 64,
+      "use_retrieval": true,
+      "kb_index_dir": "./kb_index",
+      "retrieval_top_k": 5,
+      "retrieval_min_score": 1.0,
+      "max_context_entries": 3,
+      "skip_low_confidence": true,
+      "context_filter_mode": "threshold"
+    },
+    "retrieved_hits": [
+      {
+        "title": "मॉडर्न स्कूल, नई दिल्ली",
+        "score": 21.584049224853516,
+        "description": "मॉडर्न स्कूल नई दिल्ली में स्थित एक पुराना विद्यालय है। इसकी स्थापना १९२० में लाला रघुबीर सिंह और सोभा सिंह ने किया था।",
+        "selected_by_filter": true
+      },
+      {
+        "title": "नई दिल्ली",
+        "score": 18.433917999267578,
+        "description": "नई दिल्ली (अंग्रेज़ी: New Delhi) भारत की राजधानी है। यह भारत सरकार और राष्ट्रीय राजधानी क्षेत्र दिल्ली सरकार के केंद्र के रूप में कार्य करती है। नई दिल्ली दिल्ली महानगर के भीतर स्थित है, और यह दिल्ली संघ राज्य क्षेत्र के ग्यारह ज़िलों में से एक है। भारत पर अंग्रेज शासनकाल के दौरान सन् 1911 तक भारत की राजधानी कलकत्ता (अब कोलकाता) था। अंग्रेज शासकों ने यह महसूस किया कि देश का शासन बेहतर तरीके से चलाने के लिए कलकत्ता की जगह यदि दिल्‍ली को राजधानी बनाया जाए तो बेहतर होगा क्‍योंकि यहां से शासन का संच",
+        "selected_by_filter": true
+      },
+      {
+        "title": "गुलशन ग्रोवर",
+        "score": 17.35906410217285,
+        "description": "गुलशन ग्रोवर (जन्म: 21 सितंबर, 1955) हिन्दी फ़िल्मों के एक अभिनेता हैं।\nव्यक्तिवत जीवन गुलशन ग्रोवर का जन्म 21सितंबर 1955 में नई दिल्ली में हुआ था।पिता कर्ण सिंह ग्रोवर व माता रामराखी सिंह ग्रोवर थी । इनके पत्नी कशिश ग्रोवर व बेटे संजय ग्रोवर है",
+        "selected_by_filter": true
+      },
+      {
+        "title": "राधा कुमार",
+        "score": 16.434104919433594,
+        "description": "डॉ राधा कुमार एक भारतीय नारीवादी लेखिका और शिक्षाविद् हैं। वे जातीय संघर्ष एवं शांति बहाली विषयों की विशेषज्ञ भी मानी जाती हैं। 28 अप्रैल 2016 को संयुक्त राष्ट्र यूनिवर्सिटी ने उन्हें यूएन यूनिवर्सिटी काउंसिल में सदस्य के रूप में नियुक्त किया है। वर्तमान में वे नई दिल्ली स्थित थिंक टैंक दिल्ली पॉलिसी ग्रुप की महानिदेशक हैं। पूर्व में वे जामिया मिलिया इस्लामिया विश्वविद्यालय दिल्ली में निदेशक रह चुकी हैं।",
+        "selected_by_filter": false
+      },
+      {
+        "title": "एयर इंडिया लिमिटेड",
+        "score": 14.4558744430542,
+        "description": "एअर इंडिया (अंग्रेज़ी: Air India) भारत की ध्वज वाहक विमान सेवा है, जिसका मुख्यालय नई दिल्ली में है। यह ऐर इण्डिया लिमिटेड के पूर्व मालिक, भारत सरकार द्वारा बिक्री पूर्ण करने के बाद टाटा संस की पूर्ण स्वामित्व वाली सहायक कम्पनी टैलेस प्राइवेट लिमिटेड के स्वामित्व में है। यह 102 घरेलू और अन्तर्राष्ट्रीय गन्तव्यों की सेवा करने वाले ऐरबस और बोइङ विमानों का बेड़ा संचालित करता है। सम्पूर्ण भारत में कई केन्द्र नगरों के साथ, इन्दिरा गान्धी अन्तर्राष्ट्रीय विमान क्षेत्र, नई दिल्ली में विमान सेवा का केन्द",
+        "selected_by_filter": false
+      }
+    ],
+    "context": "[KB] मॉडर्न स्कूल, नई दिल्ली: मॉडर्न स्कूल नई दिल्ली में स्थित एक पुराना विद्यालय है। इसकी स्थापना १९२० में लाला रघुबीर सिंह और सोभा सिंह ने किया था। [KB] नई दिल्ली: नई दिल्ली (अंग्रेज़ी: New Delhi) भारत की राजधानी है। यह भारत सरकार और राष्ट्रीय राजधानी क्षेत्र दिल्ली सरकार के केंद्र के रूप में कार्य करती है। नई दिल्ली दिल्ली महानगर के भीतर स्थित",
+    "elapsed_seconds": 7.366,
+    "evaluation": "Custom inference only; no gold labels, accuracy, or F1 are claimed."
+  }
+}
+All three members predict the same nine word labels for this sentence. This is agreement, not accuracy: there are no gold labels. No BIO repair was required. Run: .venv/bin/python -B hindi_inference/infer.py --device cpu --trace
+
+SLIDE 23
+Pipeline behavior, reporting limits and practical next steps.
+
+A0=70.42; A1=65.08; A2=73.94; A3=78.02; A4=84.01; A5=84.01. Overall difference A5−A0 is 13.59 points. Stage comparisons bundle changes; no isolated causal improvement is claimed. The Hindi trace shows real retrieval noise and near-zero gates; one custom sentence is not a benchmark.
+
+SLIDE 24
+Each pair contributes implementation, training, validation and analysis.
+
+The user requested three categories with two people each and more training-related work for everyone. These are proposed responsibilities and presentation ownership, not verified historical contributions. Category one pairs Vivek and Prakul on training-data preparation and baseline runs; category two pairs Lakshya and Arani on retrieval-conditioned and noise-aware training; category three pairs Ali and Suyash on fusion, ensemble-member training and evaluation. Each person gets two specific training responsibilities and a shared validation responsibility. All members should understand the full architecture, losses, metrics and limitations. Confirm or correct this ownership before presenting.
+
+Evidence / references: Equal-detail responsibilities for all six members; allocation is a draft, not verified historical authorship
+These are proposed training workstreams for the team to confirm. Do not claim a balancing experiment was completed. Describe its preparation and evaluation plan as future responsibility.
+
+
+
+Sources: Local code, saved predictions and verified metrics • citations in speaker notes
+
+
+
+Sources: Local code, saved predictions and verified metrics • citations in speaker notes
+Roles are summarized from the supplied team slide. Known roll numbers: Ali B23425, Vivek B23184. Other roll numbers were not supplied and are not invented.
+
+SLIDE 25
+Select a paper title to open its source; complete URLs are also in speaker notes.
+
+[R1] MultiCoNER II task overview. Fetahu et al. · SemEval 2023.
+https://aclanthology.org/2023.semeval-1.310/
+
+[R2] MultiCoNER v2 dataset. Fetahu et al. · Findings EMNLP 2023.
+https://aclanthology.org/2023.findings-emnlp.134/
+
+[R3] XLM-R multilingual representations. Conneau et al. · ACL 2020.
+https://aclanthology.org/2020.acl-main.747/
+
+[R4] DAMO-NLP: unified retrieval NER. Tan et al. · SemEval 2023.
+https://aclanthology.org/2023.semeval-1.277/
+
+[R5] PAI: external entity information. Ma et al. · SemEval 2023.
+https://aclanthology.org/2023.semeval-1.102/
+
+[R6] Official task and leaderboard. MultiCoNER II organizers.
+https://multiconer.github.io/results
+
+[R7] BM25 and Beyond. Robertson & Zaragoza · 2009.
+https://doi.org/10.1561/1500000019
+
+[R8] Conditional Random Fields. Lafferty et al. · 2001.
+https://www.cs.cmu.edu/afs/cs/usr/lafferty/www/publications.html
+
+[R9] Decoupled Weight Decay (AdamW). Loshchilov & Hutter · ICLR 2019.
+https://openreview.net/forum?id=Bkg6RiCqY7
+
+SLIDE 26
+Thank you. The detailed Hindi pipeline trace and all benchmark reporting rules are included in the project folder.

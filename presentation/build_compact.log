@@ -1,0 +1,23 @@
+/home/teaching/.local/lib/python3.10/site-packages/matplotlib/projections/__init__.py:63: UserWarning: Unable to import Axes3D. This may be due to multiple versions of Matplotlib being installed (e.g. as a system package and as a pip package). As a result, the 3D projection is not available.
+  warnings.warn("Unable to import Axes3D. This may be due to multiple versions of "
+Created exactly 20 slides with speaker notes; originals archived in /DATA/MultiCONER/presentation/archive_47_slides
+1 Robust Fine-grained Multilingual NER
+2 Problem, motivation, and limits of existing methods
+3 Dataset: MultiCoNER II, 12 languages, 67 BIO labels
+4 Data distribution: small training splits, large tests
+5 Preprocessing keeps supervision aligned to words
+6 Proposed architecture and experiment stages
+7 Backbone and structured prediction: XLM-R + CRF
+8 Retrieval: add knowledge, then control its quality
+9 Noise-aware learning and gated knowledge fusion
+10 Training objective and optimization
+11 Experimental setup and exact-span evaluation
+12 Base ablations: retrieval helps only with controls
+13 Large-model ensemble: strongest completed system
+14 Language analysis: a pooled score hides variation
+15 Remaining difficulty: fine types and noisy text
+16 Qualitative results: a success and two failures
+17 Conclusion, limitations, and next experiments
+18 Individual contributions • 1/2
+19 Individual contributions • 2/2
+20 References

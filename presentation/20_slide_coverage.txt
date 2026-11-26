@@ -1,0 +1,9 @@
+1. Problem statement & motivation: slides 2–3.
+2. Datasets (sources, samples, counts, distribution, preprocessing): slides 3–5.
+3. Methodology (architecture, backbone and modifications): slides 6–9, 13.
+4. Mathematical formulation (CRF, BM25, gates, losses, AdamW): slides 7–11, 13.
+5. Experimental setup, baselines, metrics: slides 11–13.
+6. Quantitative/qualitative results, graphs, ablations and failures: slides 12–17.
+7. Conclusion, limitations and future work: slide 18.
+8. Individual contributions: slide 19; three categories, two members each.
+References: slide 20; citations also included in slide footers and notes.

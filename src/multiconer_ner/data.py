@@ -15,8 +15,9 @@ Responsibilities:
 from __future__ import annotations
 
 import re
+import random
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import ceil
 from pathlib import Path
 from typing import Dict, Iterator, List, Optional, Sequence, Tuple
@@ -317,14 +318,18 @@ class NERDataset(Dataset):
         lowercase: bool = False,
         context_max_tokens: int = 64,
         noise_augmenter: Optional[NoiseAugmenter] = None,
+        context_dropout: float = 0.0,
     ):
+        if not 0.0 <= context_dropout <= 1.0:
+            raise ValueError("context_dropout must be between 0 and 1")
         self.tokenizer = tokenizer
         self.label2id = label2id
         self.max_length = max_length
         self.lowercase = lowercase
         self.context_max_tokens = context_max_tokens
         self.noise_augmenter = noise_augmenter
-        self.sentences = list(sentences) if noise_augmenter is not None else None
+        self.context_dropout = context_dropout
+        self.sentences = list(sentences) if noise_augmenter is not None or context_dropout else None
         self.examples = [self._encode_one(s, s.tokens) for s in sentences]
 
     def _context_words(self, context: str) -> List[str]:
@@ -403,8 +408,14 @@ class NERDataset(Dataset):
 
     def __getitem__(self, idx: int) -> dict:
         item = dict(self.examples[idx])
+        sent = self.sentences[idx] if self.sentences is not None else None
+        # Drop context in both views together so KL compares the same evidence.
+        # Re-encoding also removes prefix positions; masking the loss alone
+        # cannot undo context attended to inside the transformer.
+        if self.context_dropout and sent.context and random.random() < self.context_dropout:
+            sent = replace(sent, context="")
+            item = self._encode_one(sent, sent.tokens)
         if self.noise_augmenter is not None:
-            sent = self.sentences[idx]
             noisy = self._encode_one(
                 sent, self.noise_augmenter.corrupt_sentence(sent.tokens, sent.tags)
             )
@@ -536,6 +547,7 @@ def make_dataloaders(
         lowercase=data_config.lowercase,
         context_max_tokens=context_max_tokens,
         noise_augmenter=noise_augmenter,
+        context_dropout=data_config.context_dropout,
     )
     val_ds = NERDataset(
         val_sentences,

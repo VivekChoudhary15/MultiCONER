@@ -1,0 +1,325 @@
+MULTICONER II — FINAL PRESENTATION / PRESENTER GUIDE
+Evidence snapshot: 25 November 2026. All project F1 values are strict span micro-F1 percentages.
+All 47 slides include PowerPoint speaker notes. References and appendix slides can be skipped during the timed talk.
+Suggested 30–35 minute route: 1–6, 8–9, 11, 13–24, 25–35, 38–41; compress related formulations as needed.
+Suggested 20-minute route: 1, 3, 4, 6, 8, 11, 13–14, 17–21, 23–25, 28–30, 32–35, 38–41.
+Contribution assignments are proposed and must be confirmed by the team. They are not verified individual authorship.
+Each member should study all model, loss, metric, result, and limitation notes.
+
+============================================================================
+SLIDE 1: Robust Fine-grained Multilingual NER
+============================================================================
+Open with the problem: deciding the exact boundaries and specific type of a name becomes difficult when text is short, multilingual, or misspelled. Our project evaluates a modular approach that adds external context, controls its quality, learns from corrupted names, and combines models. The strongest completed system uses three XLM-R-large members trained on the 12-language pool. Explain that this is a project evaluation, with micro-F1, rather than an official competition submission. Team names are taken from the user and earlier mid-project deck.
+
+============================================================================
+SLIDE 2: What we tested—and what the evidence shows
+============================================================================
+Preview the argument rather than reading all the numbers. Simple retrieval made the baseline worse. Filtering and excluding self-derived training mentions recovered performance. Adding noise-aware training gave the strongest single-model base-backbone pooled result. Gated fusion was almost neutral at base size, and the logged gates for the large pooled members were near zero. The best completed system is the large pooled ensemble at 77.5752 F1. The English-only large ensemble scored 71.1448. The final system changes capacity, training configuration, and ensembling together, so it does not isolate a single invention.
+
+============================================================================
+SLIDE 3: The task: exact spans plus specific entity types
+============================================================================
+Define the input as a token sequence and the output as a BIO label at every word. A B tag begins an entity, I continues the same entity type, and O means no entity. There are 33 fine-grained types, leading to 67 BIO labels. For example Lionel Messi is an Athlete, not merely a Person. An exact match requires the correct start, end, and type. A wrong type on the right boundary creates a false positive and a false negative. The model operates on subwords internally, but the supervised and decoded positions are word aligned.
+
+============================================================================
+SLIDE 4: Why the problem matters in real applications
+============================================================================
+Use these as deployment scenarios, not measured product outcomes. A search query such as dark 2017 needs a media interpretation of Dark; a catalog query must distinguish a vehicle name from a company; a noisy multilingual post can obscure a person or organization. The task matters for linking text to knowledge bases, search indexing, and downstream information extraction. Low context, uncommon names, uncased text, and spelling changes remove cues that standard NER often relies on. We evaluate these stresses through MultiCoNER II rather than claiming a deployed search or healthcare system.
+
+============================================================================
+SLIDE 5: Existing methods leave a trust problem
+============================================================================
+XLM-R provides multilingual contextual representations learned by masked language modeling, but cannot always infer rare entity types from a short sentence. CRF adds sequence interactions, but supplies no new factual knowledge. U-RaNER and PAI motivate adding external entity information; we use a simpler cached Wikipedia/BM25 setup. Learned gating is our lightweight knowledge-fusion experiment. Our implementation is inspired by those systems, not a reproduction of their full retrieval pipelines. The design choices are tested using the project’s baseline sequence. We do not claim measured superiority over published systems because their macro-F1 metrics and resources differ.
+
+============================================================================
+SLIDE 6: Dataset source, language coverage, and labels
+============================================================================
+The data is MultiCoNER II, released for SemEval-2023 Task 2 and described in the dataset paper. We use the supplied local train, dev, and labeled test files. Twelve language directories form our pooled setting. We explicitly exclude the MULTI-Multilingual directory because it is derived from the same monolingual data; including it would double count examples. Training uses train only, model selection uses dev, and the stored test labels allow local evaluation. The local dataset readme says 36 types in one paragraph, but the observed tag mapping, official taxonomy, and papers establish 33; we use the actual 67-label model mapping.
+
+============================================================================
+SLIDE 7: The complete entity taxonomy
+============================================================================
+Walk through the six groups with one example each rather than reading every type. Location has four subtypes, creative work five, group seven, person seven, product five, and medical five: 33 total. The auxiliary head predicts coarse BIO tags, not independent six-way entity classes, so there are 13 outputs including O. The actual model code uses PublicCorp and PrivateCorp capitalization. Creative work and person subtypes can be hard to distinguish from context alone. The coarse head is auxiliary during training; the output remains the fine-grained sequence.
+
+============================================================================
+SLIDE 8: Measured split sizes from the local files
+============================================================================
+These are measurements of the repository files, not rounded counts copied from the proposal. Explain the strong imbalance between the much smaller train/dev splits and the large test sets. Test size does not make a language rich in training examples; train counts are the relevant supervision resource. Do not mix the derived multilingual folder into these totals. Corrupted percentages are measured from sentence headers. The statistics script also counts tokens and training type spans for the companion evidence file.
+
+============================================================================
+SLIDE 9: Data distribution shapes the evaluation
+============================================================================
+The chart shows sentence counts by language and split, excluding the derived MULTI directory. Most examples are test examples. The pooled micro metric aggregates entity counts and therefore gives more weight to languages with more test entities; it is neither the mean of language F1 values nor the official task’s macro-F1. Training uses equal-probability language sampling with replacement to balance representation, which is a separate choice from evaluation weighting. A small test set should not be described as a low-resource language without inspecting its train split.
+
+============================================================================
+SLIDE 10: A real noisy example from the supplied test set
+============================================================================
+This is a real dataset record, not a generated demonstration or claimed model success. Read the corruption metadata to distinguish the observed corrupted surface form from the intended original. The BIO annotation remains attached to the token positions. Explain that the official noise can affect either context or entity tokens, while our augmentation targets entity tokens. The model still has to recover a fine-grained type and entity boundary despite the altered spelling. Full sentence and metadata are retained in evidence.json.
+
+============================================================================
+SLIDE 11: Preprocessing preserves word-level supervision
+============================================================================
+Parse sentence headers and token rows, then repair invalid I transitions to B at the beginning of an entity. Build the label map from training tags. Fast tokenizer word IDs align the first subword of each word with its gold tag; continuation subwords, special tokens, and all retrieved-context tokens use ignore index minus 100. Compact only the labeled word positions for CRF training and inference. Dynamic padding is done separately for clean and noisy views. If the maximum sequence length is exceeded, context is shortened first. A sentence that itself exceeds the budget can still be truncated; preserving context does not solve arbitrary long inputs.
+
+============================================================================
+SLIDE 12: Class imbalance and KB coverage constrain learning
+============================================================================
+The chart uses B-tag counts from the training files as entity-span frequencies. It contrasts the eight most common types and six least common types, rather than displaying all 33 on an unreadable axis. There are 168139 KB entries; 41601 have description equal to title, a title-only fallback, so non-empty descriptions are not evidence of substantive information. Entries are created from training mentions and Wikipedia introductory text. The saved qids use wiki-prefixed identifiers, not a complete Wikidata graph. Coverage differs by language, and rare or unseen names may retrieve weak lexical matches.
+
+============================================================================
+SLIDE 13: Experiments: add components in stages
+============================================================================
+Explain the experiment ladder and its limits. A0 is the shared encoder and CRF baseline. A1 prepends raw retrieved text. A2 changes both relevance filtering and training retrieval to exclude self-derived evidence, so its gain cannot be attributed to filtering alone. A3 bundles synthetic corruption, dual-view training, coarse supervision and extra token CE. A4 adds token-specific gated attention. A5 combines separately trained compatible models. The base runs supply the primary stage comparison. Large-model runs are a later capacity-and-ensemble extension; they should not be silently inserted into the same one-component ablation.
+
+============================================================================
+SLIDE 14: Architecture: retrieval to structured predictions
+============================================================================
+Follow the arrows. The sentence queries a language-specific BM25 index, which yields a filtered and length-limited prefix. Prefix and sentence enter the same XLM-R encoder. At A4, each sentence token attends over context positions and mixes the resulting knowledge vector with its encoder state. The fine classifier produces 67 emissions and the CRF decodes a word-level sequence. The coarse head exists for auxiliary supervision. In A3, a noisy copy is encoded with shared parameters and compared to the clean view. At A5, compatible members contribute emissions and CRF scores before one Viterbi decode. The gate acts after the encoder, so the sentence states already contain context influence.
+
+============================================================================
+SLIDE 15: How XLM-R supplies multilingual representations
+============================================================================
+XLM-R is a bidirectional transformer pretrained with masked language modeling over 100 languages. Its shared subword vocabulary and parameters allow multilingual representations. Every layer uses multi-head self-attention, residual connections, layer normalization, and a feed-forward block. Attention weights are softmax of scaled query-key similarity; values are aggregated accordingly. Base uses 12 layers, hidden size 768 and 12 attention heads; large uses 24 layers, hidden size 1024 and 16 heads, confirmed in saved configs. The fusion attention is a separate eight-head module. We fine-tune the encoder rather than freezing it and replace the downstream task head with dropout, a 67-way classifier, and CRF.
+
+============================================================================
+SLIDE 16: A1 retrieval: a cached, lexical knowledge source
+============================================================================
+Build the inventory only from training entity mention strings, fetch Wikipedia intro extracts, and retain title fallback when no extract is available. The saved index has 168139 entries, and inference reuses it offline. Search is per language and based on lowercase whitespace tokens, including character-separated Chinese handling in the context/data preparation. BM25 rewards query-document token overlap with inverse document frequency, term-frequency saturation, and length normalization. The implementation uses k1 1.5 and b 0.75 and floors negative IDF values using epsilon times mean IDF. This is lexical retrieval, not dense search, fuzzy entity linking, or a cross-encoder reranker.
+
+============================================================================
+SLIDE 17: A2: filter irrelevant hits and prevent self-lookup
+============================================================================
+Because the KB inventory is created from labeled training mentions, ordinary training retrieval can return a sentence’s own answer. The code assigns sentences to five random folds and allows a title only if its mention also appears outside that sentence’s fold. A mention shared across folds remains allowed, so this controls direct self-lookup rather than guaranteeing all kinds of train-test independence. Dev and test query the full training-derived index. After retrieval, require BM25 score at least 1.0, keep at most three entries, and skip the prefix entirely if no candidate qualifies. A2 adds both the filter and this fold restriction; its improvement is a bundled comparison.
+
+============================================================================
+SLIDE 18: A3: learn consistent labels for clean and noisy names
+============================================================================
+For each entity token independently, corrupt it with probability 0.3 by replacing a character, swapping adjacent characters, dropping one, or inserting one. Latin substitutions use keyboard neighbors; non-Latin substitutions draw from characters of the same script seen in training. Chinese single-character tokens use substitution. The labels and word order remain unchanged. Clean and noisy views share model parameters but can have different subword lengths and padding. We align their first-subword emissions by word order before computing KL. The clean target distribution is detached from gradients, while both views also receive supervised losses. Synthetic corruption of entity tokens approximates only part of the test perturbations, which also affect context.
+
+============================================================================
+SLIDE 19: A4: token-specific attention with a learned gate
+============================================================================
+Context-attended knowledge k_t is computed using a separate eight-head attention module: queries are encoder states, while keys and values are restricted to context positions. A small MLP receives the concatenation of the sentence state and knowledge state, applies ReLU and sigmoid, and outputs a scalar gate for each token. The gate combines the two vectors. Its output bias starts at minus three, corresponding roughly to sigmoid minus three, 0.047, before input-dependent activations. Without context, the original state is retained. The decisive limitation is architectural: h_t was already produced by self-attention over prefix and sentence. Closing the post-encoder gate cannot restore a context-free representation.
+
+============================================================================
+SLIDE 20: Structured sequence prediction with a CRF
+============================================================================
+The classifier produces an emission score E_i,k for label k at word i. The CRF adds transition scores between adjacent labels and start/end scores, obtaining a score for a complete tag path. Normalizing over every possible path gives the conditional probability. Training minimizes negative log likelihood; a forward dynamic program computes the log partition, and Viterbi finds the highest-scoring sequence at inference. The CRF sees only first-subword word positions, not prefix or padding positions. A learned transition model encourages plausible BIO sequences, but this implementation does not impose hard illegal-transition masks. Avoid claiming that any unconstrained CRF necessarily guarantees a valid BIO path.
+
+============================================================================
+SLIDE 21: The implemented multi-view training objective
+============================================================================
+For each view, the loss is the fine CRF negative log likelihood plus 0.5 times coarse cross entropy and 0.3 times extra fine token cross entropy. Add the losses for the clean and noisy views, then add KL of detached clean softmax against noisy softmax, with weight 1.0. PyTorch log-target KL is called with noisy log probabilities as its input and detached clean log probabilities as the target, so the direction is clean to noisy. The distributions are 67-way emission distributions, not CRF sequence marginals. Batchmean divides by the number of aligned word positions because the logits have been flattened to word rows. The misleading historical loss name no_context actually means additional CE on sentence words; retrieved context remains in the encoder input.
+
+============================================================================
+SLIDE 22: Optimization and training controls
+============================================================================
+We fine-tune with AdamW, which uses adaptive first and second moments and decoupled weight decay. Explain that warmup reduces abrupt early updates to the pretrained encoder and the subsequent linear decay reduces the step size toward the end. The peak learning rate is 3e-5 for most runs and 2e-5 for member 3. Gradient norm clipping is 1.0, decay 0.01, warmup ratio 0.1. Fusion-only learning rate multipliers can be 1 or 5. Mixed precision is bf16 on CUDA even though the configuration field is named fp16. Checkpoint selection uses dev F1; patience counts epochs without improvement. These settings are empirical choices rather than demonstrated optimal values.
+
+============================================================================
+SLIDE 23: Evaluation: exact entities, micro averaging
+============================================================================
+Define TP as predicted spans with exactly correct boundary and type, FP as unmatched predicted spans, and FN as unmatched gold spans. Precision is TP divided by TP plus FP; recall is TP divided by TP plus FN; F1 is their harmonic mean. Pooling first sums counts over languages and entity types. It is not token accuracy, a simple average over languages, or official macro-F1. The official competition ranks systems with macro-F1 across types; therefore published leaderboard numbers cannot be directly compared with our micro-F1 results. The local saved reports contain per-type scores, allowing a separate macro computation in future, but a fair official-track comparison would also need the same evaluation subset and protocol.
+
+============================================================================
+SLIDE 24: Training configuration: base and large tracks
+============================================================================
+The experiments run with PyTorch and Hugging Face Transformers, using a 24 GB RTX A5000 according to the launch logs and project notes. Base members use batch 16 and large members batch 4; large validation batches are 16. Five epochs and maximum sequence length 256 are common, and no gradient accumulation is configured. Retrieval settings are shared for compatible ensemble members. Multilingual language sampling selects a language uniformly then a sentence within it, with replacement. Every member is selected by its own dev F1; the ensemble uses equal weights. Different seeds are not the only diversity source: member 3 also changes LR and noise rate, and members 2/3 increase fusion LR.
+
+============================================================================
+SLIDE 25: Base-backbone results: retrieval needs control
+============================================================================
+Read the trends rather than each cell. Naive retrieval drops English-only F1 from 62.81 to 58.13 and pooled F1 from 70.42 to 65.08. A2 brings English to 63.16 and pooled to 70.94. A3 reaches 64.09 and 72.02. A4 slightly improves English to 64.35 but yields 72.01 pooled, effectively flat or a tiny decrease. The base English ensemble reaches 65.33; a base pooled A5 metric file is absent. The pooled-trained English column isolates evaluation on English while retaining multilingual training. Corrected pooled A1/A2 files must be used because earlier Chinese evaluation was incomplete. These are observed differences without uncertainty estimates.
+
+============================================================================
+SLIDE 26: Interpretation: filtering recovers a retrieval deficit
+============================================================================
+The A1 drop is consistent with irrelevant context, training self-lookup, and train-test retrieval mismatch. The data do not establish which cause dominates. A2 changes filtering and folds together and recovers 5.86 pooled points over A1, finishing 0.52 above A0. A3 adds 1.08 pooled points over A2. A4 changes pooled performance by about minus 0.015 points, which rounds to minus 0.02. Do not present this as a significant decline or a successful fusion gain without replicated controlled runs. The chart compares two evaluation regimes; different test populations mean the vertical distance between the curves is not itself a multilingual-transfer estimate.
+
+============================================================================
+SLIDE 27: Multilingual training helps English in this project
+============================================================================
+Here the test set is held fixed: all entries are English test F1. This is the appropriate comparison for the multilingual-training effect within a stage. A0 rises from 62.81 with English-only training to 67.16 with pooled training. A3 rises from 64.09 to 68.77. The large English-only ensemble scores 71.14, while the pooled-trained large ensemble scores 74.74 on English, a gain of 3.59 points. The latter systems share a broad design but are separate training runs, so attribute the difference to the training regime as an observed association rather than a proof that every language transfers positively. Pooled models also train on a larger total corpus and perform more updates.
+
+============================================================================
+SLIDE 28: A5: combine emissions and structured scores
+============================================================================
+For member m, retain its emissions and all CRF start, transition, and end scores. Normalize member weights to sum to one, then average each score tensor. Decode once using the averaged CRF. This corresponds to averaging complete path scores, not voting over decoded tags or averaging normalized CRF sequence probabilities. The implementation checks label IDs, tokenizer behavior, retrieval and tokenization settings, and CRF mode to prevent misaligned averaging. Equal weights are used here. It is inference-only after the three members have been trained. Since members are separate full encoders, deployment costs more computation and storage than one model; no throughput benchmark is recorded.
+
+============================================================================
+SLIDE 29: Large-model results: the ensemble improves both tracks
+============================================================================
+Separate the English-only and multilingual experiments. Each has three A4-style large members, but they are distinct checkpoints trained on different data scopes. The pooled ensemble is 77.58 test F1 and the English-only ensemble 71.14. The best pooled member is member 3 at 75.83, making the ensemble gain 1.75 points. The strongest English member is also member 3 at 69.14, with a 2.00-point ensemble gain. The ensemble dev scores are 78.98 pooled and 73.23 English. XLM-R-large A0 English scored 68.14, providing an additional within-capacity reference. There is no standalone large pooled A0 run, so we cannot isolate the pooled capacity effect.
+
+============================================================================
+SLIDE 30: Final multilingual system: uneven gains by language
+============================================================================
+This is a comparison between the base pooled A0 and the full large pooled ensemble, not an isolated component ablation. The strongest final languages are Hindi and Bangla, while Chinese and Farsi remain lowest in the final absolute scores. Report the exact values from the chart and distinguish absolute difficulty from improvement. Language differences could reflect supervision, lexical coverage, script and tokenization, and corruption, but these factors are not disentangled. A single pooled score hides these differences. The complete 12-language result table is supplied in verified_results.csv, and the per-language macro average is not used as the pooled result.
+
+============================================================================
+SLIDE 31: Which fine-grained types remain difficult?
+============================================================================
+This chart shows the six lowest and six highest final pooled type F1 values, selected directly from the saved report. Use the type names on the slide to explain the pattern without generalizing beyond the data. Some rare or semantically adjacent classes remain difficult even with a larger model. Type support varies, so a low-frequency class has less influence on pooled micro-F1 and may have greater variance. The complete per-type metrics and support counts are in the original saved metrics. A per-type ranking describes observed error concentration but does not establish why a class is difficult.
+
+============================================================================
+SLIDE 32: Noise still creates a measurable English gap
+============================================================================
+This new analysis joins each saved English prediction to the corresponding original test sentence and asserts exact token alignment. It computes strict span counts using the stored gold labels and verifies that combining the two subsets reproduces the saved English micro-F1 exactly. Corrupted means the sentence header says corrupt=True; it can involve entity tokens or context tokens. The subset comparison is observational: clean and corrupted examples are different sentence populations, not paired original-versus-noisy copies. Therefore the gap shows remaining noise-associated difficulty but not the causal benefit of A3. Isolating A3 robustness would require the same subset analysis on A2 and A3 under matched conditions.
+
+============================================================================
+SLIDE 33: Qualitative result: a verified correct prediction
+============================================================================
+This is a real saved model prediction selected for readability, with exact token alignment to the labeled test file. State the full sentence and explain which lexical or contextual cues might help the model, but do not claim that retrieval caused this success without an intervention. The gold entity list and predicted entity list match exactly. This is one representative success rather than a random-sample estimate of typical behavior. Its zero-based sentence index and metadata are recorded in evidence.json so the example can be checked.
+
+============================================================================
+SLIDE 34: Failure cases: right boundary, wrong type; missed name
+============================================================================
+The first case has at least one gold and predicted span with identical boundaries but different fine-grained labels. Explain why this is simultaneously an FP and FN in the strict entity metric. The second case has one or more gold entities but no predicted entity, showing a recall failure. Do not infer that the name was unseen in training without checking its inventory. These examples are actual saved outputs with indexes in evidence.json; explanations such as semantic ambiguity or insufficient context are hypotheses. The example selection is deliberate for clarity and is not a balanced or random error audit.
+
+============================================================================
+SLIDE 35: Gate diagnostics challenge the intended mechanism
+============================================================================
+The architecture was intended to selectively trust context, but the logs do not support a strong learned-gating story. All three large pooled members log extremely small gate means and all observed gate-closed fractions equal one near the later recorded epochs. The base pooled A4 score is effectively equal to A3. We should therefore emphasize that performance gains came from the overall system and ensemble rather than asserting successful selective fusion. The precise causal contribution of the gate needs a controlled no-fusion large run. A gate near zero still leaves retrieved context in the encoder state, because the prefix was processed before gating. The earlier missing coarse-head checkpoint files are also a reproducibility limitation of the historical A3/A4 outputs, discussed later.
+
+============================================================================
+SLIDE 36: Learning curves: checkpoint selection matters
+============================================================================
+The chart uses historical epoch-end dev F1 for the English baseline, English A3, and large English member 3. Stars indicate each saved best dev checkpoint, which may come from an intra-epoch evaluation. Some best checkpoint state files were saved before the current epoch history entry was appended, so they contain only four completed epoch records despite selecting an epoch-five checkpoint. The star avoids inventing a missing epoch-end point. Compare the overall learning trends, but do not compare raw training losses across A0 and A3 because the composite objectives and reductions differ. Dev improvement guides selection; test F1 is reported afterward rather than used to choose a checkpoint.
+
+============================================================================
+SLIDE 37: What our comparisons establish—and leave unresolved
+============================================================================
+Be candid about the strength of the evidence. The base ladder is a useful staged comparison but not a clean factor-by-factor ablation: A2 bundles filters and folds, A3 bundles several loss and augmentation changes, and large runs change capacity, batch size and ensemble. Most baseline stages are single-seed, and the ensemble members also change hyperparameters, so they are not statistical replicates. Historical A3 and A4 checkpoints declare coarse supervision in the pipeline config but have no coarse_head.bin; the auxiliary module was not saved then. Since coarse outputs do not feed the fine decoder, the frozen fine prediction path is retained, but exact training continuation is not reproducible from those files alone. Chinese rescoring fixes an earlier evaluation issue and must be used consistently.
+
+============================================================================
+SLIDE 38: Conclusion: knowledge helps when its use is controlled
+============================================================================
+Answer the research question with evidence. Naive retrieval is not reliably helpful: it loses more than five pooled F1 points. Filtering and self-lookup controls recover that deficit. Noise-aware training raises the base pooled result from 70.94 to 72.02 and gives a total 1.61-point gain over A0. Gated fusion adds no clear pooled benefit in the recorded comparison and its learned gates collapse. Scaling and ensembling achieve the strongest system result, 77.58 pooled micro-F1, 7.16 points above base pooled A0. That total gain belongs to the complete configuration, not to gating alone. The project demonstrates the importance of evaluation repair, reproducible artifacts, and analyzing failures rather than reporting only a headline score.
+
+============================================================================
+SLIDE 39: Limitations point to concrete next experiments
+============================================================================
+Prioritize experiments that resolve the main uncertainties. Add filter-only, fold-only, no-KL, no-coarse, and no-fusion comparisons on the same backbone with matched seeds. Evaluate official-style macro-F1 plus per-language and clean/noisy slices, and use paired sentence bootstrap intervals for matched system differences. For architecture, a separate context encoder or pre-encoder context dropout could give a true context-free fallback; late gating alone cannot do this. Retrieval could use noise-aware lexical matching or dense retrieval, but these are proposals, not completed features. Distill the ensemble only after measuring latency and memory to quantify the actual deployment tradeoff. Check corpus overlap before treating training-derived KB controls as complete leakage prevention.
+
+============================================================================
+SLIDE 40: Individual contributions • 1/2
+============================================================================
+The user requested equal detail for all six members. The repository does not establish reliable individual authorship, so these are explicitly proposed responsibilities for the team to confirm or correct before presenting. Do not claim these activities were actually completed by the named person without their confirmation. Each member receives a focus area and three comparably detailed responsibilities. Presentation ownership can follow this allocation, but every person must still understand the full problem, architecture, objective, metrics, results and limitations. If historical ownership differs, edit the assignments while preserving equal specificity.
+
+============================================================================
+SLIDE 41: Individual contributions • 2/2
+============================================================================
+The user requested equal detail for all six members. The repository does not establish reliable individual authorship, so these are explicitly proposed responsibilities for the team to confirm or correct before presenting. Do not claim these activities were actually completed by the named person without their confirmation. Each member receives a focus area and three comparably detailed responsibilities. Presentation ownership can follow this allocation, but every person must still understand the full problem, architecture, objective, metrics, results and limitations. If historical ownership differs, edit the assignments while preserving equal specificity.
+
+============================================================================
+SLIDE 42: Prepare to defend the technical choices
+============================================================================
+Use these as viva prompts. Why retrieval: short inputs lack entity-type facts. Why BM25: simple cached lexical baseline, with limited typo resilience. Why CRF: learn sequence transitions and decode jointly, while hard BIO validity is not enforced. Why KL: encourage stable local label distributions under spelling changes; it is not a CRF distribution KL. Why does A1 hurt: several plausible causes, but no isolated causal test. Did the gate work: not convincingly in the recorded evidence. Why ensemble: complementary score patterns help, but we have not measured deployment efficiency. Is 77.58 comparable with the official leaderboard: no, the project uses micro-F1 and a different pooling protocol. Every member should be able to answer these questions regardless of assigned presentation section.
+
+============================================================================
+SLIDE 43: References • 1/2
+============================================================================
+The cited works provide the dataset, multilingual encoder, retrieval motivation, CRF formulation and optimizer. Our architecture and results are sourced from local code and saved artifacts. U-RaNER and PAI are methodological inspirations rather than reproduced external baselines. Avoid quoting their leaderboard F1 as directly comparable with the project. Every chart in the talk cites local evidence and every methodological attribution points to one of these references. Live URLs are attached to the reference links in this deck.
+
+============================================================================
+SLIDE 44: References • 2/2
+============================================================================
+The cited works provide the dataset, multilingual encoder, retrieval motivation, CRF formulation and optimizer. Our architecture and results are sourced from local code and saved artifacts. U-RaNER and PAI are methodological inspirations rather than reproduced external baselines. Avoid quoting their leaderboard F1 as directly comparable with the project. Every chart in the talk cites local evidence and every methodological attribution points to one of these references. Live URLs are attached to the reference links in this deck.
+
+============================================================================
+SLIDE 45: Appendix: adaptation is a separate experiment
+============================================================================
+A6 is not part of the A0–A5 main ladder. It starts from the pooled A3 weights, performs English adaptation with a fresh optimizer and lower learning rate 1e-5 for two epochs, uses noise rate 0.2 and KL weight 0.5, removes the retrieved prefix on 30 percent of training examples, and disables coarse and fusion heads. The context-dropout decision is shared between clean and noisy views. The starting checkpoint is evaluated and retained at step zero unless dev F1 improves. Its English test result is 68.9128, compared with 68.7666 for the starting pooled A3 model. This is a small observed gain and multiple settings change together. There is no completed A6 multilingual output directory, so do not report an A6 multilingual score.
+
+============================================================================
+SLIDE 46: Appendix: exact final per-language scores
+============================================================================
+This table provides precise precision, recall and F1 for every language in the strongest pooled system. The final pooled row is computed from pooled entity counts and therefore is not the arithmetic mean of the language rows. Use the companion CSV for further comparisons with any saved experiment. The main talk uses a chart for scanning, while this appendix allows detailed technical questions. There is no language-specific fine-tuning in this pooled ensemble: all three members were trained on the 12-language pool.
+
+============================================================================
+SLIDE 47: Appendix: where every claim can be checked
+============================================================================
+These paths let a reviewer trace implementation and results without rerunning training. The presentation scripts read data and saved predictions; they do not alter model weights or experiment artifacts. Rebuild the statistics using collect_evidence.py, then build the slides using build_presentation.py after installing python-pptx and matplotlib. The original experiment pipeline and all existing changes were preserved. The large multilingual ensemble has completed dev and test files and all 12 language directories; it is not the missing base multilingual ensemble described in older scripts. Distinguish the dated README from the saved final output evidence.
+
+TECHNICAL Q&A FOR EVERY MEMBER
+============================================================================
+
+Why choose XLM-R?
+It provides a shared multilingual transformer and subword vocabulary; the repository fine-tunes both base and large variants. We do not claim it outperforms mDeBERTa or mBERT here because those comparisons were not run.
+
+What is the benefit of the CRF?
+It learns adjacent-label and sequence-boundary scores and jointly decodes a path. The code does not enforce hard BIO constraints; structured decoding encourages consistency rather than guaranteeing it.
+
+What is the correct KL direction?
+KL(detached clean emission probabilities || noisy emission probabilities), averaged over aligned word rows. The consistency gradient enters the noisy branch; supervised losses train both branches.
+
+Is the consistency loss between CRF distributions?
+No. It compares local softmax distributions over the 67 fine-label emissions, before CRF decoding.
+
+Does noise rate 0.3 mean 30% noisy sentences?
+No. Each entity token is independently eligible for corruption with probability 0.3. Official corrupt=True refers to a sentence that contains a perturbation.
+
+Does the extra no-context loss remove context?
+No. That historical variable names an extra CE over sentence positions on context-conditioned logits. Actual context removal is the A6 input-prefix dropout experiment.
+
+Why did A1 hurt?
+Plausible causes include irrelevant lexical hits, self-derived training context, and train-test mismatch. A2 improves them jointly, so these results do not isolate each cause.
+
+How do the five folds work?
+Random fold IDs are assigned to training sentences. A sentence can retrieve a mention title only if that title also occurs outside its fold. Dev/test use the full training-derived index. This is not five-fold cross-validation or a complete overlap audit.
+
+Is the KB Wikidata?
+The completed builder fetches Wikipedia intro extracts and stores wiki-prefixed IDs, titles and descriptions, with title-only fallbacks. The completed pipeline does not implement a full Wikidata graph or dense/fuzzy search.
+
+Why can gate collapse fail to suppress retrieval?
+The sentence state already attended to prefix tokens in XLM-R. The post-encoder gate only controls an additional attention mixture; g near zero does not create an encoding without context.
+
+How is the ensemble decoded?
+Average compatible emissions and all CRF start, transition and end parameters with normalized equal weights, then run one Viterbi decode. This averages path scores, not final tags.
+
+Are the three members independent seed replications?
+No. They change seeds plus fusion LR multiplier, and member 3 also changes learning rate and noise rate. Their variation is not a seed-only confidence estimate.
+
+What does 77.58 measure?
+The strongest saved large multilingual ensemble evaluated across the 12 monolingual test files, aggregated by exact entity counts. It is strict span micro-F1, not an average over languages.
+
+Can we compare with the leaderboard?
+Not directly. The official leaderboard ranks macro-F1; this project reports micro-F1 and pools the 12 monolingual tests. Re-evaluate under identical metrics and tracks before comparing.
+
+What is the strongest controlled evidence?
+Within the saved base ladder, A3 improves pooled F1 by 1.61 points over A0. However A3 bundles several interventions, and no repeated matched-seed study is available.
+
+Did gated fusion improve the model?
+Not convincingly. English base improved slightly, pooled base was essentially unchanged, and large pooled gates are near zero. A matched no-fusion large run is needed.
+
+What is the significance of the clean/noisy comparison?
+It measures remaining difficulty on two observed test subsets for the final model. The prediction-data join is verified and the subgroup counts reproduce overall English F1. It is not a paired causal noise test or an A3 ablation.
+
+Why is a larger test set not more training data?
+Train/dev/test have different roles. Test labels evaluate the fixed model; they must not be used to train or select it. Resource comparisons should use training counts, not total examples.
+
+What are the checkpoint limitations?
+Historical A3/A4 omit saved coarse-head weights, so exact continuation of their full auxiliary training state is impossible from those files alone. Their frozen fine classifier/CRF path remains stored. New large checkpoints include the extra module.
+
+Which future experiment comes first?
+Match backbone and seeds, remove one component at a time, and add official macro-F1 plus subgroup intervals. This resolves the causal uncertainties before introducing a more complicated retriever.
+
+REFERENCES
+[R1] Fetahu et al. (2023). SemEval-2023 Task 2: Fine-grained Multilingual Named Entity Recognition (MultiCoNER 2).
+https://aclanthology.org/2023.semeval-1.310/
+[R2] Fetahu et al. (2023). MultiCoNER v2: a Large Multilingual Dataset for Fine-grained and Noisy Named Entity Recognition.
+https://aclanthology.org/2023.findings-emnlp.134/
+[R3] Conneau et al. (2020). Unsupervised Cross-lingual Representation Learning at Scale. ACL.
+https://aclanthology.org/2020.acl-main.747/
+[R4] Tan et al. (2023). DAMO-NLP at SemEval-2023 Task 2: A Unified Retrieval-augmented System for Multilingual NER.
+https://aclanthology.org/2023.semeval-1.277/
+[R5] Ma et al. (2023). PAI at SemEval-2023 Task 2: A Universal System for NER with External Entity Information.
+https://aclanthology.org/2023.semeval-1.102/
+[R6] MultiCoNER II task organizers. Dataset, taxonomy, and official leaderboard (macro-F1).
+https://multiconer.github.io/results
+[R7] Robertson & Zaragoza (2009). The Probabilistic Relevance Framework: BM25 and Beyond.
+https://doi.org/10.1561/1500000019
+[R8] Lafferty, McCallum & Pereira (2001). Conditional Random Fields: Probabilistic Models for Segmenting and Labeling Sequence Data.
+https://www.cs.cmu.edu/afs/cs/usr/lafferty/www/publications.html
+[R9] Loshchilov & Hutter (2019). Decoupled Weight Decay Regularization. ICLR.
+https://openreview.net/forum?id=Bkg6RiCqY7

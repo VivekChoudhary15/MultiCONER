@@ -55,9 +55,22 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--seed", type=int, default=42, help="Random seed.")
     parser.add_argument(
+        "--fusion-lr-multiplier", type=float, default=1.0,
+        help="Learning-rate multiplier for the newly initialized gated fusion module.",
+    )
+    parser.add_argument(
         "--resume-from", default=None,
         help="Checkpoint dir to resume from, e.g. models/<exp>/epoch3. "
              "--epochs is the TOTAL number of epochs (not extra epochs).",
+    )
+    parser.add_argument(
+        "--init-from", default=None,
+        help="Initialize from saved NER weights with a fresh optimizer/schedule. "
+             "Architecture and label IDs must match; use a new experiment name.",
+    )
+    parser.add_argument(
+        "--context-dropout", type=float, default=0.0,
+        help="Training-only probability of removing the full retrieved prefix (0..1).",
     )
     parser.add_argument(
         "--save-optimizer-state", action=argparse.BooleanOptionalAction, default=True,
@@ -154,7 +167,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--noise-lambda-context", type=float, default=0.3,
-        help="Weight for no-context loss (Stage A3).",
+        help="Weight for extra sentence-token CE; retrieved context can still be present (Stage A3).",
     )
     parser.add_argument(
         "--noise-lambda-kl", type=float, default=1.0,
@@ -182,6 +195,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="Ensemble aggregation method (Stage A5). Currently only 'average' "
              "(average logits across models) is supported.",
     )
+    parser.add_argument(
+        "--ensemble-weights", type=str, default=None,
+        help="Comma-separated nonnegative member weights (default: equal).",
+    )
     return parser
 
 
@@ -204,7 +221,10 @@ def main() -> None:
     config.model.freeze_backbone = args.freeze_backbone
     config.train.fp16 = args.amp
     config.train.seed = args.seed
+    config.train.fusion_lr_multiplier = args.fusion_lr_multiplier
     config.train.resume_from = args.resume_from
+    config.train.init_from = args.init_from
+    config.data.context_dropout = args.context_dropout
     config.log.save_optimizer_state = args.save_optimizer_state
     config.train.val_batch_size = args.eval_batch_size
     config.train.eval_every = args.eval_every
@@ -239,12 +259,17 @@ def main() -> None:
     config.data.gated_fusion_hidden = args.gated_fusion_hidden
 
     # --- Stage A5: Ensemble config ---
-    config.data.use_gated_fusion = args.use_gated_fusion or bool(args.ensemble_model_dirs)
-    config.data.gated_fusion_hidden = args.gated_fusion_hidden
     config.data.ensemble_model_dirs = (
-        args.ensemble_model_dirs.split(",") if args.ensemble_model_dirs else []
+        [p.strip() for p in args.ensemble_model_dirs.split(",") if p.strip()]
+        if args.ensemble_model_dirs else []
     )
+    if args.ensemble_model_dirs is not None and not config.data.ensemble_model_dirs:
+        raise ValueError("--ensemble-model-dirs must contain at least one directory")
     config.data.ensemble_method = args.ensemble_method
+    config.data.ensemble_weights = (
+        [float(w) for w in args.ensemble_weights.split(",")]
+        if args.ensemble_weights else None
+    )
 
     run_pipeline(config)
 

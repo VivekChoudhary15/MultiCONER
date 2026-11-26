@@ -10,3 +10,4 @@ kb_index/entries.json
 __pycache__/
 *.pyc
 *.pyo
+logs/.training.lock

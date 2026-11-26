@@ -1,0 +1,8 @@
+{
+  "epoch": 1,
+  "global_step": 1000,
+  "best_dev_f1": 0.45478723404255317,
+  "best_dev_step": 1000,
+  "best_dev_epoch": 1,
+  "history": []
+}

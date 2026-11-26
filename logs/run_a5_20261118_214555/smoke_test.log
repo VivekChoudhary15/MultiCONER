@@ -1,0 +1,51 @@
+2026-11-18 21:43:46,357 | INFO | multiconer_ner | Languages: ['EN-English', 'ZH-Chinese']
+2026-11-18 21:43:46,363 | INFO | multiconer_ner | EN-English: train=300 dev=60 test=60
+2026-11-18 21:43:46,374 | INFO | multiconer_ner | ZH-Chinese: train=300 dev=60 test=60
+2026-11-18 21:43:46,375 | INFO | multiconer_ner | Number of labels: 67 (incl. 'O')
+2026-11-18 21:43:47,367 | INFO | multiconer_ner | [A1] Loading KB index from /DATA/MultiCONER/kb_index
+2026-11-18 21:43:50,959 | INFO | multiconer_ner | [A1+A2+kfold] EN-English/train: context attached to 300/300 sentences; context names an own gold entity in 5.7% of them (0.2s)
+2026-11-18 21:43:51,528 | INFO | multiconer_ner | [A1+A2] EN-English/dev: context attached to 60/60 sentences; context names an own gold entity in 13.3% of them (0.6s)
+2026-11-18 21:43:51,543 | INFO | multiconer_ner | [A1+A2] EN-English/test: context attached to 60/60 sentences; context names an own gold entity in 6.7% of them (0.0s)
+2026-11-18 21:43:51,688 | INFO | multiconer_ner | [A1+A2+kfold] ZH-Chinese/train: context attached to 300/300 sentences; context names an own gold entity in 10.0% of them (0.1s)
+2026-11-18 21:43:52,192 | INFO | multiconer_ner | [A1+A2] ZH-Chinese/dev: context attached to 60/60 sentences; context names an own gold entity in 30.0% of them (0.5s)
+2026-11-18 21:43:52,205 | INFO | multiconer_ner | [A1+A2] ZH-Chinese/test: context attached to 60/60 sentences; context names an own gold entity in 8.3% of them (0.0s)
+2026-11-18 21:43:52,211 | INFO | multiconer_ner | [A3] Noise-robust training enabled: rate=0.3, types=typo,swap,drop,insert, coarse_head=True
+2026-11-18 21:43:52,819 | INFO | multiconer_ner | Using device: cuda
+train:   0%|          | 0/38 [00:00<?, ?it/s]train:   0%|          | 0/38 [00:03<?, ?it/s, loss=173.5166]train:   0%|          | 0/38 [00:03<?, ?it/s, loss=217.9729]train:   0%|          | 0/38 [00:03<?, ?it/s, loss=182.8017]train:   0%|          | 0/38 [00:04<?, ?it/s, loss=189.6649]train:   0%|          | 0/38 [00:04<?, ?it/s, loss=176.3371]train:   0%|          | 0/38 [00:04<?, ?it/s, loss=189.2316]train:   0%|          | 0/38 [00:04<?, ?it/s, loss=179.2323]train:   0%|          | 0/38 [00:04<?, ?it/s, loss=142.3876]train:   0%|          | 0/38 [00:05<?, ?it/s, loss=164.0351]train:   0%|          | 0/38 [00:05<?, ?it/s, loss=131.8085]train:   0%|          | 0/38 [00:05<?, ?it/s, loss=97.3978] train:   0%|          | 0/38 [00:05<?, ?it/s, loss=90.4585]train:   0%|          | 0/38 [00:06<?, ?it/s, loss=103.8366]train:   0%|          | 0/38 [00:06<?, ?it/s, loss=72.4047] train:   0%|          | 0/38 [00:06<?, ?it/s, loss=67.9721]train:   0%|          | 0/38 [00:06<?, ?it/s, loss=75.7914]train:   0%|          | 0/38 [00:06<?, ?it/s, loss=80.9168]train:   0%|          | 0/38 [00:07<?, ?it/s, loss=64.2183]train:   0%|          | 0/38 [00:07<?, ?it/s, loss=75.7488]train:   0%|          | 0/38 [00:07<?, ?it/s, loss=66.9338]train:   0%|          | 0/38 [00:07<?, ?it/s, loss=55.1329]train:   0%|          | 0/38 [00:08<?, ?it/s, loss=63.4116]train:   0%|          | 0/38 [00:08<?, ?it/s, loss=83.4415]train:   0%|          | 0/38 [00:08<?, ?it/s, loss=57.8482]train:   0%|          | 0/38 [00:08<?, ?it/s, loss=64.3724]train:   0%|          | 0/38 [00:08<?, ?it/s, loss=82.6641]train:   0%|          | 0/38 [00:09<?, ?it/s, loss=55.0919]train:   0%|          | 0/38 [00:09<?, ?it/s, loss=60.6996]train:   0%|          | 0/38 [00:09<?, ?it/s, loss=40.7076]train:   0%|          | 0/38 [00:09<?, ?it/s, loss=39.8377]train:   0%|          | 0/38 [00:09<?, ?it/s, loss=51.5487]train:   0%|          | 0/38 [00:10<?, ?it/s, loss=31.6854]train:   0%|          | 0/38 [00:10<?, ?it/s, loss=71.2477]train:   0%|          | 0/38 [00:10<?, ?it/s, loss=33.9220]train:   0%|          | 0/38 [00:10<?, ?it/s, loss=30.8862]train:   0%|          | 0/38 [00:11<?, ?it/s, loss=39.5201]train:   0%|          | 0/38 [00:11<?, ?it/s, loss=48.6572]train:   0%|          | 0/38 [00:11<?, ?it/s, loss=19.1319]                                                           Epoch 1: train_loss=91.3809
+eval:   0%|          | 0/4 [00:00<?, ?it/s]                                           2026-11-18 21:44:05,830 | INFO | multiconer_ner | [A4] dev gates on words with context: mean=0.4378 fraction_below_0.01=0.0000 words=2418
+[step 38] New best dev F1 = 0.0000; saved best checkpoint.
+  dev_loss=33.0135 dev_f1=0.0000 patience=0/3
+train:   0%|          | 0/38 [00:00<?, ?it/s]train:   0%|          | 0/38 [00:00<?, ?it/s, loss=36.4328]train:   0%|          | 0/38 [00:00<?, ?it/s, loss=30.3153]train:   0%|          | 0/38 [00:00<?, ?it/s, loss=39.9037]train:   0%|          | 0/38 [00:00<?, ?it/s, loss=41.2350]train:   0%|          | 0/38 [00:01<?, ?it/s, loss=38.5415]train:   0%|          | 0/38 [00:01<?, ?it/s, loss=37.3051]train:   0%|          | 0/38 [00:01<?, ?it/s, loss=33.4141]train:   0%|          | 0/38 [00:01<?, ?it/s, loss=20.5667]train:   0%|          | 0/38 [00:01<?, ?it/s, loss=23.5719]train:   0%|          | 0/38 [00:02<?, ?it/s, loss=37.4182]train:   0%|          | 0/38 [00:02<?, ?it/s, loss=58.0090]train:   0%|          | 0/38 [00:02<?, ?it/s, loss=24.7865]train:   0%|          | 0/38 [00:02<?, ?it/s, loss=45.1161]train:   0%|          | 0/38 [00:03<?, ?it/s, loss=36.6785]train:   0%|          | 0/38 [00:03<?, ?it/s, loss=27.4784]train:   0%|          | 0/38 [00:03<?, ?it/s, loss=47.7408]train:   0%|          | 0/38 [00:03<?, ?it/s, loss=43.3660]train:   0%|          | 0/38 [00:04<?, ?it/s, loss=41.0422]train:   0%|          | 0/38 [00:04<?, ?it/s, loss=22.9725]train:   0%|          | 0/38 [00:04<?, ?it/s, loss=25.2430]train:   0%|          | 0/38 [00:04<?, ?it/s, loss=50.9335]train:   0%|          | 0/38 [00:04<?, ?it/s, loss=38.4200]train:   0%|          | 0/38 [00:05<?, ?it/s, loss=28.8716]train:   0%|          | 0/38 [00:05<?, ?it/s, loss=40.2576]train:   0%|          | 0/38 [00:05<?, ?it/s, loss=28.2256]train:   0%|          | 0/38 [00:05<?, ?it/s, loss=15.8002]train:   0%|          | 0/38 [00:05<?, ?it/s, loss=21.6411]train:   0%|          | 0/38 [00:06<?, ?it/s, loss=46.5648]train:   0%|          | 0/38 [00:06<?, ?it/s, loss=37.3804]train:   0%|          | 0/38 [00:06<?, ?it/s, loss=56.6415]train:   0%|          | 0/38 [00:06<?, ?it/s, loss=31.0541]train:   0%|          | 0/38 [00:06<?, ?it/s, loss=33.1407]train:   0%|          | 0/38 [00:07<?, ?it/s, loss=34.2938]train:   0%|          | 0/38 [00:07<?, ?it/s, loss=38.7971]train:   0%|          | 0/38 [00:07<?, ?it/s, loss=19.9238]train:   0%|          | 0/38 [00:07<?, ?it/s, loss=47.2505]train:   0%|          | 0/38 [00:07<?, ?it/s, loss=18.8482]train:   0%|          | 0/38 [00:08<?, ?it/s, loss=26.6007]                                                           Epoch 2: train_loss=34.8890
+eval:   0%|          | 0/4 [00:00<?, ?it/s]                                           2026-11-18 21:44:18,014 | INFO | multiconer_ner | [A4] dev gates on words with context: mean=0.3776 fraction_below_0.01=0.0000 words=2418
+[step 76] New best dev F1 = 0.2204; saved best checkpoint.
+  dev_loss=28.0327 dev_f1=0.2204 patience=0/3
+2026-11-18 21:44:22,442 | INFO | multiconer_ner | Training complete. Best dev F1: 0.2204
+2026-11-18 21:44:23,193 | INFO | multiconer_ner | Best model saved to: /tmp/multiconer_a5_smoke_20261118/models/smoke_a5/best_model
+2026-11-18 21:44:23,496 | INFO | multiconer_ner | EN-English test -> precision=0.7143 recall=0.5422 f1=0.6164
+2026-11-18 21:44:23,610 | INFO | multiconer_ner | ZH-Chinese test -> precision=0.0000 recall=0.0000 f1=0.0000
+2026-11-18 21:44:23,620 | INFO | multiconer_ner | POOLED test -> precision=0.7031 recall=0.2601 f1=0.3797
+                precision    recall  f1-score   support
+
+         Artist    0.0000    0.0000    0.0000        12
+        Disease    0.0000    0.0000    0.0000         1
+       Facility    0.0000    0.0000    0.0000         4
+HumanSettlement    0.0000    0.0000    0.0000         2
+            ORG    0.0000    0.0000    0.0000         4
+       OtherPER    0.7031    0.6818    0.6923        66
+      OtherPROD    0.0000    0.0000    0.0000        25
+     Politician    0.0000    0.0000    0.0000        56
+     VisualWork    0.0000    0.0000    0.0000         1
+    WrittenWork    0.0000    0.0000    0.0000         2
+
+      micro avg    0.7031    0.2601    0.3797       173
+      macro avg    0.0703    0.0682    0.0692       173
+   weighted avg    0.2682    0.2601    0.2641       173
+
+2026-11-18 21:44:25,283 | INFO | multiconer_ner | [A5] Inference only: 2 members, weights=[0.5, 0.5], device=cuda
+ensemble:   0%|          | 0/2 [00:00<?, ?it/s]                                               2026-11-18 21:44:28,971 | INFO | multiconer_ner | EN-English [ensemble] dev -> precision=0.5745 recall=0.2784 f1=0.3750
+ensemble:   0%|          | 0/2 [00:00<?, ?it/s]                                               2026-11-18 21:44:29,882 | INFO | multiconer_ner | ZH-Chinese [ensemble] dev -> precision=0.0000 recall=0.0000 f1=0.0000
+2026-11-18 21:44:29,893 | INFO | multiconer_ner | POOLED dev [ensemble] -> precision=0.5745 recall=0.1364 f1=0.2204
+ensemble:   0%|          | 0/2 [00:00<?, ?it/s]                                               2026-11-18 21:44:30,039 | INFO | multiconer_ner | EN-English [ensemble] test -> precision=0.7143 recall=0.5422 f1=0.6164
+ensemble:   0%|          | 0/2 [00:00<?, ?it/s]                                               2026-11-18 21:44:30,221 | INFO | multiconer_ner | ZH-Chinese [ensemble] test -> precision=0.0000 recall=0.0000 f1=0.0000
+2026-11-18 21:44:30,230 | INFO | multiconer_ner | POOLED test [ensemble] -> precision=0.7031 recall=0.2601 f1=0.3797
+SMOKE PASSED: two epochs, EN/ZH, all flags, reload, and identical-member ensemble parity

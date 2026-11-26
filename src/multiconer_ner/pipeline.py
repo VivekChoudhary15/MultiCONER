@@ -33,13 +33,108 @@ from .data import (
 from .evaluate import evaluate_predictions, print_report, save_metrics
 from .inference import predict_split, save_conll_predictions, save_predictions_json
 from .data import NoiseAugmenter
-from .ensemble import load_models_from_dirs, predict_split_ensemble
+from .ensemble import load_models_from_dirs, normalized_weights, predict_split_ensemble
 from .kb import KBIndex
-from .model import MultilingualNER
+from .model import FINE_TO_COARSE, MultilingualNER
 from .retriever import Retriever, sentence_mentions
 from .trainer import Trainer
 
 logger = logging.getLogger("multiconer_ner")
+
+
+def _tokenizer_signature(tokenizer):
+    # Compare encoding behavior, ignoring transient padding/truncation settings.
+    backend = json.loads(tokenizer.backend_tokenizer.to_str())
+    backend.pop("truncation", None)
+    backend.pop("padding", None)
+    return backend, tokenizer.special_tokens_map, tokenizer.padding_side, tokenizer.truncation_side
+
+
+def run_ensemble_pipeline(config: Config) -> dict:
+    """Inference only: recover each member's saved input configuration.
+
+    Shared-token logits require identical tokenization and retrieval settings.
+    Reject incompatible members rather than averaging unrelated positions.
+    Never read training data, initialize a trainer, or write model checkpoints.
+    """
+    dirs = [Path(p).resolve() for p in config.data.ensemble_model_dirs]
+    weights = normalized_weights(config.data.ensemble_weights, len(dirs)).tolist()
+    if config.data.ensemble_method != "average":
+        raise ValueError("Only average ensemble aggregation is supported")
+    saved = [Config.load_json(p / "pipeline_config.json") for p in dirs]
+    data_cfg = saved[0].data
+    shared_fields = ["max_length", "lowercase", "context_max_tokens", "use_retrieval"]
+    if data_cfg.use_retrieval:
+        shared_fields += ["kb_index_dir", "retrieval_top_k", "retrieval_min_score",
+                          "max_context_entries", "skip_low_confidence", "context_filter_mode"]
+    for path, member in zip(dirs[1:], saved[1:]):
+        for name in shared_fields:
+            if getattr(member.data, name) != getattr(data_cfg, name):
+                raise ValueError(f"Incompatible ensemble preprocessing: {path}: {name}")
+    tokenizer = AutoTokenizer.from_pretrained(dirs[0], local_files_only=True)
+    signature = _tokenizer_signature(tokenizer)
+    for path in dirs[1:]:
+        other = AutoTokenizer.from_pretrained(path, local_files_only=True)
+        if _tokenizer_signature(other) != signature:
+            raise ValueError(f"Incompatible ensemble tokenizer: {path}; token-level averaging requires identical encodings")
+    label2id = json.loads((dirs[0] / "label2id.json").read_text())
+    for path in dirs[1:]:
+        if json.loads((path / "label2id.json").read_text()) != label2id:
+            raise ValueError(f"Incompatible ensemble label2id: {path}")
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    logger.info("[A5] Inference only: %d members, weights=%s, device=%s", len(dirs), weights, device)
+    models = load_models_from_dirs(dirs, device)
+    retriever = None
+    if data_cfg.use_retrieval:
+        kb_dir = Path(data_cfg.kb_index_dir)
+        if not (kb_dir / "entries.json").is_file():
+            raise FileNotFoundError(f"Saved retrieval index missing: {kb_dir}; refusing to rebuild it during inference")
+        retriever = Retriever(KBIndex.load(kb_dir))
+    languages = load_languages(config.data.data_root, config.data.multilingual, config.data.language)
+    output_dir = Path(config.log.predictions_dir) / f"{config.log.experiment_name}_ensemble"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    summary = {"model_dirs": [str(p) for p in dirs], "weights": weights,
+               "languages": languages, "input_config": saved[0].to_dict(), "metrics": {}}
+    # A dev score makes the method assessable without tuning on the test set.
+    for split_name, split in (("dev", config.data.val_split), ("test", config.data.test_split)):
+        pooled_true, pooled_pred = [], []
+        for lang in languages:
+            sentences = load_split_sentences(config.data.data_root, lang, split)
+            if retriever is not None:
+                sentences = retriever.attach_context(
+                    sentences, language=lang, top_k=data_cfg.retrieval_top_k,
+                    min_score=data_cfg.retrieval_min_score,
+                    max_entries=data_cfg.max_context_entries,
+                    max_tokens=data_cfg.context_max_tokens,
+                    skip_low_confidence=data_cfg.skip_low_confidence,
+                )
+            results = predict_split_ensemble(
+                models=models, sentences=sentences, tokenizer=tokenizer,
+                label2id=label2id, device=device, batch_size=config.train.val_batch_size,
+                max_length=data_cfg.max_length, lowercase=data_cfg.lowercase,
+                amp=config.train.fp16, context_max_tokens=data_cfg.context_max_tokens,
+                weights=weights,
+            )
+            true_tags, pred_tags = [r[1] for r in results], [r[2] for r in results]
+            metrics = evaluate_predictions(true_tags, pred_tags)
+            lang_dir = output_dir / lang
+            lang_dir.mkdir(parents=True, exist_ok=True)
+            save_metrics(metrics, lang_dir / f"{split_name}_metrics.json")
+            if split_name == "test":
+                save_conll_predictions(results, lang_dir / "test_predictions.conll")
+                save_predictions_json(results, lang_dir / "test_predictions.json")
+            logger.info("%s [ensemble] %s -> precision=%.4f recall=%.4f f1=%.4f",
+                        lang, split_name, metrics["overall_precision"],
+                        metrics["overall_recall"], metrics["overall_f1"])
+            pooled_true.extend(true_tags)
+            pooled_pred.extend(pred_tags)
+        pooled = evaluate_predictions(pooled_true, pooled_pred)
+        save_metrics(pooled, output_dir / f"pooled_{split_name}_metrics.json")
+        summary["metrics"][split_name] = {k: v for k, v in pooled.items() if k != "report"}
+        logger.info("POOLED %s [ensemble] -> precision=%.4f recall=%.4f f1=%.4f",
+                    split_name, pooled["overall_precision"], pooled["overall_recall"], pooled["overall_f1"])
+    (output_dir / "ensemble_summary.json").write_text(json.dumps(summary, indent=2))
+    return summary
 
 
 def setup_logging() -> None:
@@ -84,14 +179,53 @@ def build_label_maps(
         for sentences in train_sentences_by_lang.values()
         for s in sentences
     ]
-    label_list = build_label_list(all_tags)
+    # The published task taxonomy is fixed; never inspect test annotations to
+    # determine the classifier's output space. Include rare official labels.
+    label_list = build_label_list([list(FINE_TO_COARSE), *all_tags])
     label2id = {label: i for i, label in enumerate(label_list)}
     id2label = {i: label for i, label in enumerate(label_list)}
     return label_list, label2id, id2label
 
 
+def initialize_model(config: Config, label2id: dict, id2label: dict) -> MultilingualNER:
+    """Load all NER weights for transfer, or initialize a fresh NER model."""
+    if config.train.init_from:
+        if config.train.resume_from:
+            raise ValueError("Use only one of init_from and resume_from")
+        source = Path(config.train.init_from).resolve()
+        destination = (Path(config.log.output_dir) / config.log.experiment_name).resolve()
+        if source == destination or destination in source.parents:
+            raise ValueError("init_from requires a different output experiment")
+        model = MultilingualNER.load(source)
+        expected = (config.model.model_name, config.model.use_crf,
+                    config.data.coarse_head, config.data.use_gated_fusion)
+        actual = (model.model_name, model.use_crf, model.coarse_head is not None,
+                  model.gated_fusion is not None)
+        if actual != expected or model.label2id != label2id or model.id2label != id2label:
+            raise ValueError(f"Initialization architecture or label IDs differ: {source}; "
+                             f"saved={actual}, requested={expected}")
+        if model.gated_fusion is not None and model.gated_fusion_hidden != config.data.gated_fusion_hidden:
+            raise ValueError("Initialization gated_fusion_hidden differs")
+        model.dropout.p = config.model.classifier_dropout
+        for parameter in model.backbone.parameters():
+            parameter.requires_grad_(not config.model.freeze_backbone)
+        logger.info("Weights-only initialization from %s; fresh optimizer and schedule", source)
+        return model
+    return MultilingualNER(
+        model_name=config.model.model_name, num_labels=len(label2id),
+        id2label=id2label, label2id=label2id,
+        classifier_dropout=config.model.classifier_dropout,
+        use_crf=config.model.use_crf, freeze_backbone=config.model.freeze_backbone,
+        coarse_head=config.data.coarse_head,
+        use_gated_fusion=config.data.use_gated_fusion,
+        gated_fusion_hidden=config.data.gated_fusion_hidden,
+    )
+
+
 def run_pipeline(config: Config) -> dict:
     setup_logging()
+    if config.data.ensemble_model_dirs:
+        return run_ensemble_pipeline(config)
     set_seed(config.train.seed)
     data_cfg: DataConfig = config.data
 
@@ -127,25 +261,13 @@ def run_pipeline(config: Config) -> dict:
     # ------------------------------------------------------------------ #
     # 2. Build label space from training data.
     # ------------------------------------------------------------------ #
-    # Use train + dev + test tags so an entity type that is rare/absent in
-    # train cannot crash encoding of dev/test with a KeyError.
-    label_list, label2id, id2label = build_label_maps(
-        {
-            f"{lang}/{name}": sents
-            for name, by_lang in (
-                ("train", train_sentences_by_lang),
-                ("dev", val_sentences_by_lang),
-                ("test", test_sentences_by_lang),
-            )
-            for lang, sents in by_lang.items()
-        }
-    )
+    label_list, label2id, id2label = build_label_maps(train_sentences_by_lang)
     logger.info(f"Number of labels: {len(label_list)} (incl. 'O')")
 
     # ------------------------------------------------------------------ #
     # 3. Tokenizer.
     # ------------------------------------------------------------------ #
-    tokenizer = AutoTokenizer.from_pretrained(config.model.model_name)
+    tokenizer = AutoTokenizer.from_pretrained(config.train.init_from or config.model.model_name)
 
     # ------------------------------------------------------------------ #
     # 3b. Stage A1+A2: Retrieval + context filter.
@@ -269,18 +391,7 @@ def run_pipeline(config: Config) -> dict:
     # 5. Model.
     #    Default backbone: xlm-roberta-base. Default head: linear + CRF (A0 baseline).
     # ------------------------------------------------------------------ #
-    model = MultilingualNER(
-        model_name=config.model.model_name,
-        num_labels=len(label_list),
-        id2label=id2label,
-        label2id=label2id,
-        classifier_dropout=config.model.classifier_dropout,
-        use_crf=config.model.use_crf,
-        freeze_backbone=config.model.freeze_backbone,
-        coarse_head=data_cfg.coarse_head,
-        use_gated_fusion=data_cfg.use_gated_fusion,
-        gated_fusion_hidden=data_cfg.gated_fusion_hidden,
-    )
+    model = initialize_model(config, label2id, id2label)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     logger.info(f"Using device: {device}")
 
@@ -396,78 +507,5 @@ def run_pipeline(config: Config) -> dict:
     summary["per_language_test"] = pooled_results
     with open(final_model_dir / "training_summary.json", "w", encoding="utf-8") as f:
         json.dump(summary, f, indent=2)
-
-    # ------------------------------------------------------------------ #
-    # 9. Stage A5: Ensemble inference (if multiple model dirs provided).
-    #    Loads multiple trained models and averages their logits for
-    #    more robust predictions.
-    # ------------------------------------------------------------------ #
-    if data_cfg.ensemble_model_dirs:
-        logger.info(
-            f"[A5] Ensemble inference with {len(data_cfg.ensemble_model_dirs)} models: "
-            f"{data_cfg.ensemble_model_dirs}"
-        )
-        device = "cuda" if torch.cuda.is_available() else "cpu"
-        models = load_models_from_dirs(data_cfg.ensemble_model_dirs, device)
-
-        pooled_results_ens: List[dict] = []
-        all_true_ens: List[List[str]] = []
-        all_pred_ens: List[List[str]] = []
-
-        for lang in languages:
-            lang_test_sentences = test_sentences_by_lang[lang]
-            results = predict_split_ensemble(
-                models=models,
-                sentences=lang_test_sentences,
-                tokenizer=tokenizer,
-                label2id=label2id,
-                device=device,
-                batch_size=config.train.val_batch_size,
-                max_length=data_cfg.max_length,
-                lowercase=data_cfg.lowercase,
-                amp=config.train.fp16,
-                retriever=retriever,
-                language=lang,
-                context_max_tokens=data_cfg.context_max_tokens,
-            )
-            true_tags = [r[1] for r in results]
-            pred_tags = [r[2] for r in results]
-            metrics = evaluate_predictions(true_tags, pred_tags)
-
-            lang_pred_dir = (
-                Path(config.log.predictions_dir)
-                / f"{config.log.experiment_name}_ensemble"
-                / lang
-            )
-            save_conll_predictions(results, lang_pred_dir / "test_predictions.conll")
-            save_predictions_json(results, lang_pred_dir / "test_predictions.json")
-            save_metrics(metrics, lang_pred_dir / "test_metrics.json")
-
-            logger.info(
-                f"{lang} [ensemble] test -> precision={metrics['overall_precision']:.4f} "
-                f"recall={metrics['overall_recall']:.4f} f1={metrics['overall_f1']:.4f}"
-            )
-            pooled_results_ens.append(
-                {
-                    "language": lang,
-                    "metrics": {k: v for k, v in metrics.items() if k != "report"},
-                }
-            )
-            all_true_ens.extend(true_tags)
-            all_pred_ens.extend(pred_tags)
-
-        pooled_metrics_ens = evaluate_predictions(all_true_ens, all_pred_ens)
-        pooled_dir_ens = Path(config.log.predictions_dir) / f"{config.log.experiment_name}_ensemble"
-        save_metrics(pooled_metrics_ens, pooled_dir_ens / "pooled_test_metrics.json")
-        logger.info(
-            f"POOLED test [ensemble] -> precision={pooled_metrics_ens['overall_precision']:.4f} "
-            f"recall={pooled_metrics_ens['overall_recall']:.4f} f1={pooled_metrics_ens['overall_f1']:.4f}"
-        )
-        print_report(pooled_metrics_ens)
-
-        summary["pooled_test_metrics_ensemble"] = {
-            k: v for k, v in pooled_metrics_ens.items() if k != "report"
-        }
-        summary["per_language_test_ensemble"] = pooled_results_ens
 
     return summary

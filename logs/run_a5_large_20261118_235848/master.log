@@ -1,0 +1,69 @@
+Starting en: three xlm-roberta-large members and ensemble evaluation
+GPU: NVIDIA RTX A5000
+0, NVIDIA RTX A5000, 24090 MiB
+[2026-11-18 23:58:49 IST] git=a43e968 run_dir=logs/run_a5_large_20261118_235848/en epochs=5
+[2026-11-18 23:58:49 IST] START 1_seed1 -> logs/run_a5_large_20261118_235848/en/1_seed1.log
+[2026-11-19 01:33:12 IST] DONE 1_seed1 (94 min)
+                                            [A2026-11-19 01:15:19,638 | INFO | multiconer_ner | [A4] dev gates on words with context: mean=0.0000 fraction_below_0.01=1.0000 words=13323
+                                            [A2026-11-19 01:17:22,136 | INFO | multiconer_ner | [A4] dev gates on words with context: mean=0.0000 fraction_below_0.01=1.0000 words=13323
+                                            [A2026-11-19 01:19:09,861 | INFO | multiconer_ner | [A4] dev gates on words with context: mean=0.0000 fraction_below_0.01=1.0000 words=13323
+eval:   0%|          | 0/55 [00:00<?, ?it/s]                                            2026-11-19 01:20:52,145 | INFO | multiconer_ner | [A4] dev gates on words with context: mean=0.0000 fraction_below_0.01=1.0000 words=13323
+2026-11-19 01:21:01,275 | INFO | multiconer_ner | Training complete. Best dev F1: 0.7088
+2026-11-19 01:33:11,210 | INFO | multiconer_ner | POOLED test -> precision=0.6871 recall=0.6895 f1=0.6883
+[2026-11-19 01:33:12 IST] START 2_seed2 -> logs/run_a5_large_20261118_235848/en/2_seed2.log
+GPU: NVIDIA RTX A5000
+[2026-11-19 18:21:46 IST] RECOVERY: machine rebooted after seed2 log stopped at 01:39 IST; interrupted artifacts archived in logs/run_a5_large_20261118_235848/interrupted_seed2_20261119_182146
+[2026-11-19 18:21:46 IST] Keeping completed en seed1; restarting en seed2 with original settings and continuing the original pipeline
+[2026-11-19 18:21:46 IST] START 2_seed2 -> logs/run_a5_large_20261118_235848/en/2_seed2.log
+[2026-11-19 19:56:19 IST] DONE 2_seed2 (94 min)
+                                            [A2026-11-19 19:38:45,172 | INFO | multiconer_ner | [A4] dev gates on words with context: mean=0.0000 fraction_below_0.01=1.0000 words=13323
+                                            [A2026-11-19 19:40:31,953 | INFO | multiconer_ner | [A4] dev gates on words with context: mean=0.0000 fraction_below_0.01=1.0000 words=13323
+                                            [A2026-11-19 19:42:18,638 | INFO | multiconer_ner | [A4] dev gates on words with context: mean=0.0000 fraction_below_0.01=1.0000 words=13323
+eval:   0%|          | 0/55 [00:00<?, ?it/s]                                            2026-11-19 19:43:59,764 | INFO | multiconer_ner | [A4] dev gates on words with context: mean=0.0000 fraction_below_0.01=1.0000 words=13323
+2026-11-19 19:44:09,038 | INFO | multiconer_ner | Training complete. Best dev F1: 0.6939
+2026-11-19 19:56:18,164 | INFO | multiconer_ner | POOLED test -> precision=0.6696 recall=0.6823 f1=0.6759
+[2026-11-19 19:56:19 IST] START 3_seed3 -> logs/run_a5_large_20261118_235848/en/3_seed3.log
+[2026-11-19 21:28:23 IST] DONE 3_seed3 (92 min)
+                                            [A2026-11-19 21:10:51,024 | INFO | multiconer_ner | [A4] dev gates on words with context: mean=0.0000 fraction_below_0.01=1.0000 words=13323
+                                            [A2026-11-19 21:12:37,145 | INFO | multiconer_ner | [A4] dev gates on words with context: mean=0.0000 fraction_below_0.01=1.0000 words=13323
+                                            [A2026-11-19 21:14:23,683 | INFO | multiconer_ner | [A4] dev gates on words with context: mean=0.0000 fraction_below_0.01=1.0000 words=13323
+eval:   0%|          | 0/55 [00:00<?, ?it/s]                                            2026-11-19 21:16:05,054 | INFO | multiconer_ner | [A4] dev gates on words with context: mean=0.0000 fraction_below_0.01=1.0000 words=13323
+2026-11-19 21:16:14,067 | INFO | multiconer_ner | Training complete. Best dev F1: 0.7060
+2026-11-19 21:28:21,643 | INFO | multiconer_ner | POOLED test -> precision=0.6995 recall=0.6835 f1=0.6914
+[2026-11-19 21:28:23 IST] START 4_ensemble -> logs/run_a5_large_20261118_235848/en/4_ensemble.log
+GPU: NVIDIA RTX A5000
+[2026-11-19 21:44:03 IST] RECOVERY: keeping all three completed English models; restarting interrupted ensemble inference
+[2026-11-19 22:14:14 IST] DONE 4_ensemble
+2026-11-19 21:28:51,783 | INFO | multiconer_ner | POOLED dev [ensemble] -> precision=0.7419 recall=0.7230 f1=0.7323
+2026-11-19 21:45:08,451 | INFO | multiconer_ner | POOLED dev [ensemble] -> precision=0.7419 recall=0.7230 f1=0.7323
+2026-11-19 22:14:13,413 | INFO | multiconer_ner | POOLED test [ensemble] -> precision=0.7156 recall=0.7074 f1=0.7114
+[2026-11-19 22:14:14 IST] Starting original multilingual track
+GPU: NVIDIA RTX A5000
+0, NVIDIA RTX A5000, 24089 MiB
+[2026-11-19 22:14:16 IST] git=a43e968 run_dir=logs/run_a5_large_20261118_235848/multi epochs=5
+[2026-11-19 22:14:16 IST] START 1_seed1 -> logs/run_a5_large_20261118_235848/multi/1_seed1.log
+GPU: NVIDIA RTX A5000
+[2026-11-20 11:52:27 IST] MULTILINGUAL RECOVERY EXIT status=0
+GPU: NVIDIA RTX A5000
+[2026-11-20 11:52:30 IST] Resuming seed1 from epoch3 (step 128118); interrupted epoch4 best archived at logs/run_a5_large_20261118_235848/multi/best_before_resume_20261120_115230
+[2026-11-20 11:52:30 IST] START 1_seed1 -> logs/run_a5_large_20261118_235848/multi/1_seed1.log
+GPU: NVIDIA RTX A5000
+[2026-11-20 15:04:44 IST] Resuming seed1 from epoch3 (step 128118); interrupted epoch4 best archived at logs/run_a5_large_20261118_235848/multi/best_before_resume_20261120_150444
+[2026-11-20 15:04:44 IST] START 1_seed1 -> logs/run_a5_large_20261118_235848/multi/1_seed1.log
+[2026-11-20 23:55:48 IST] DONE 1_seed1
+[2026-11-20 23:55:48 IST] START 2_seed2 -> logs/run_a5_large_20261118_235848/multi/2_seed2.log
+GPU: NVIDIA RTX A5000
+[2026-11-21 19:19:38 IST] Resuming seed2 from epoch3 (step 128118); interrupted epoch4 best archived at logs/run_a5_large_20261118_235848/multi/seed2_best_before_resume_20261121_191938
+[2026-11-21 19:19:38 IST] START 2_seed2 -> logs/run_a5_large_20261118_235848/multi/2_seed2.log
+GPU: NVIDIA RTX A5000
+[2026-11-22 00:13:44 IST] Resuming seed2 from epoch3 (step 128118); interrupted epoch4 best archived at logs/run_a5_large_20261118_235848/multi/seed2_best_before_resume_20261122_001344
+[2026-11-22 00:13:44 IST] START 2_seed2 -> logs/run_a5_large_20261118_235848/multi/2_seed2.log
+[2026-11-22 00:13:47 IST] Another runner holds the lock
+[2026-11-22 00:13:47 IST] SEED2 RECOVERY EXIT status=1
+[2026-11-22 09:29:58 IST] DONE 2_seed2
+[2026-11-22 09:29:58 IST] START 3_seed3 -> logs/run_a5_large_20261118_235848/multi/3_seed3.log
+[2026-11-23 04:51:51 IST] DONE 3_seed3
+[2026-11-23 04:51:51 IST] START 4_ensemble -> logs/run_a5_large_20261118_235848/multi/4_ensemble.log
+[2026-11-23 09:04:37 IST] DONE 4_ensemble
+[2026-11-23 09:04:37 IST] ALL FINISHED
+[2026-11-23 09:04:37 IST] SEED2 RECOVERY EXIT status=0

@@ -1,0 +1,29 @@
+Loading frozen local Hindi retrieval index...
+Input: नरेंद्र मोदी ने नई दिल्ली में भाषण दिया ।
+Loading three multilingual checkpoints on cpu...
+ensemble:   0%|          | 0/1 [00:00<?, ?it/s]ensemble: 100%|██████████| 1/1 [00:51<00:00, 51.61s/it]                                                       नरेंद्र	B-Politician
+मोदी	I-Politician
+ने	O
+नई	B-HumanSettlement
+दिल्ली	I-HumanSettlement
+में	O
+भाषण	O
+दिया	O
+।	O
+
+
+[
+  {
+    "text": "नरेंद्र मोदी",
+    "type": "Politician",
+    "start_token": 0,
+    "end_token_exclusive": 2
+  },
+  {
+    "text": "नई दिल्ली",
+    "type": "HumanSettlement",
+    "start_token": 3,
+    "end_token_exclusive": 5
+  }
+]
+Saved results to /DATA/MultiCONER/hindi_inference/results; 62.8s

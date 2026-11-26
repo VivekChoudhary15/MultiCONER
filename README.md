@@ -4,6 +4,43 @@ A clean, modular, observable training pipeline for fine-grained multilingual Nam
 Entity Recognition on the **MultiCoNER 2** dataset (SemEval 2023 Task 2). Built on
 HuggingFace Transformers (XLM-RoBERTa / mDeBERTa) with PyTorch.
 
+## A5 live inference demo
+
+Run the Streamlit presentation app from the repository root:
+
+```bash
+.venv/bin/python -m pip install -r requirements-demo.txt
+.venv/bin/python -m streamlit run streamlit_app.py
+```
+
+Open `http://localhost:8501`. The default is the saved three-member multilingual
+XLM-R-large A5 ensemble. Select a language, edit an example or enter your own
+sentence, and click **Run A5 inference**. **Load A5 model** can warm the ensemble
+before a presentation. CPU works; Automatic selects CUDA when available.
+
+The app shows entity highlights, fine-grained types, token-level BIO tags, the
+retained retrieval context, all three members' independent predictions, and
+JSON/CoNLL downloads. Natural text mode separates punctuation and Chinese
+characters; Whitespace tokens mode preserves dataset-style tokens exactly.
+Inputs exceeding the checkpoint's subword limit are rejected with a message.
+Displayed latency separates inference from end-to-end loading/retrieval time.
+
+Only saved local assets are used. Keep all three `models/<ensemble>_seed{1,2,3}/best_model/`
+directories, including tokenizer files, `pipeline_config.json`, label maps,
+backbone and head weights, plus `kb_index/entries.json`. Compatible complete
+ensembles with `a5*` or `ens` prefixes are discovered automatically. Checkpoints
+and the retrieval index are cached in one serialized resource across reruns;
+switching track/device releases the previous ensemble. The first load needs
+several GB of RAM. GPU inference requires a working CUDA driver. Custom input
+has no gold annotations, so the demo reports predictions rather than F1.
+
+Verify alignment, saved-head loading, parity with the existing A5 predictor,
+and Streamlit interactions without loading large checkpoints:
+
+```bash
+.venv/bin/python -B -m unittest discover -s tests
+```
+
 ## Implemented stages
 
 | Stage | Name | Status | Description |
@@ -15,7 +52,7 @@ HuggingFace Transformers (XLM-RoBERTa / mDeBERTa) with PyTorch.
 | **A4** | Gated fusion | ✅ Done | Learnable per-token gate `z = g*k_context + (1-g)*h_sentence` (inspired by DAMO-NLP U-RaNER infusion + PAI entity-aware attention); flag-gated (`--use-gated-fusion`) |
 | **A5** | Ensemble | ✅ Done | Logits averaging across multiple trained models (different seeds/backbones/configs); flag-gated (`--ensemble-model-dirs`) |
 
-All five stages (A0–A5) are now implemented.
+All six stages (A0–A5) are now implemented.
 
 ## Repository layout
 
@@ -189,6 +226,7 @@ python -m src.multiconer_ner.main \
     --coarse-head \
     --epochs 5 \
     --batch-size 16
+```
 
 ### 7. Stage A4: Gated fusion
 
@@ -249,10 +287,11 @@ python -m src.multiconer_ner.main --language EN-English \
 | `--noise-types` | typo,swap,drop | **Stage A3:** Comma-separated: typo,swap,drop. |
 | `--coarse-head` | off | **Stage A3:** Auxiliary coarse head (13 tags). |
 | `--noise-lambda-coarse` | 0.5 | **Stage A3:** Weight for coarse head loss. |
-| `--noise-lambda-context` | 0.3 | **Stage A3:** Weight for no-context loss. |
+| `--noise-lambda-context` | 0.3 | **Stage A3:** Weight for extra sentence-token CE; retrieved context remains in the input. |
 | `--noise-lambda-kl` | 1.0 | **Stage A3:** Weight for KL divergence (clean vs noisy). |
 | `--use-gated-fusion` | off | **Stage A4:** Enable gated fusion to trust/ignore context per token. |
 | `--gated-fusion-hidden` | 256 | **Stage A4:** Hidden size for gated fusion MLP. |
+| `--fusion-lr-multiplier` | 1.0 | **Stage A4:** LR multiplier for fusion parameters only. |
 | `--ensemble-model-dirs` | None | **Stage A5:** Comma-separated list of model directories to ensemble (e.g. `models/exp1/best_model,models/exp2/best_model`). |
 | `--ensemble-method` | average | **Stage A5:** Ensemble aggregation method — currently `average` (average logits across models). |
 
@@ -285,43 +324,137 @@ python -m src.multiconer_ner.main --language EN-English \
     --noise-training --noise-rate 0.3 --coarse-head \
     --use-gated-fusion \
     --epochs 5 --batch-size 16 --amp
+```
 
 ### 8. Stage A5: Ensemble inference
 
-A5 does **not** require retraining. Instead, you train multiple models independently (different seeds, backbones, or configurations) and then combine their predictions at inference time by averaging logits.
+Run the complete English sequence in the background:
 
 ```bash
-# Step 1: Train multiple models with different seeds/configs
-python -m src.multiconer_ner.main --language EN-English \
-    --use-retrieval --kb-index-dir ./kb_index --retrieval-min-score 1.0 \
-    --max-context-entries 3 --skip-low-confidence \
-    --noise-training --noise-rate 0.3 --coarse-head \
-    --use-gated-fusion \
-    --epochs 5 --batch-size 16 --amp \
-    --experiment-name ens_seed1
-
-python -m src.multiconer_ner.main --language EN-English \
-    --use-retrieval --kb-index-dir ./kb_index --retrieval-min-score 1.0 \
-    --max-context-entries 3 --skip-low-confidence \
-    --noise-training --noise-rate 0.3 --coarse-head \
-    --use-gated-fusion \
-    --epochs 5 --batch-size 16 --amp \
-    --experiment-name ens_seed2
-
-python -m src.multiconer_ner.main --language EN-English \
-    --use-retrieval --kb-index-dir ./kb_index --retrieval-min-score 1.0 \
-    --max-context-entries 3 --skip-low-confidence \
-    --noise-training --noise-rate 0.3 --coarse-head \
-    --use-gated-fusion \
-    --epochs 5 --batch-size 16 --amp \
-    --experiment-name ens_seed3
-
-# Step 2: Run ensemble inference across the three models
-python -m src.multiconer_ner.main --language EN-English \
-    --ensemble-model-dirs models/ens_seed1/best_model,models/ens_seed2/best_model,models/ens_seed3/best_model \
-    --epochs 1 \
-    --batch-size 32
+RUNNER=run_a5.sh ./start_all_bg.sh
+# Follow orchestration and each member's detailed output:
+tail -f logs/run_a5_latest/master.log
+tail -f logs/run_a5_latest/1_seed1.log
+# Stop the runner and its current Python process:
+kill -- -$(cat logs/run_a5.pid)
 ```
+
+`run_a5.sh` trains three members sequentially, then evaluates the ensemble on dev
+and test. Each member trains for five epochs with batch size 16 and bf16 AMP.
+It uses five-fold training retrieval, score threshold 1.0, at most three context
+entries, and typo/swap/drop/insert corruption. Checkpoints are selected by dev F1.
+
+| Experiment | Seed | Backbone LR | Noise rate | Fusion LR multiplier |
+|---|---:|---:|---:|---:|
+| ens_seed1 | 42 | 3e-5 | 0.3 | 1 |
+| ens_seed2 | 123 | 3e-5 | 0.3 | 5 |
+| ens_seed3 | 2026 | 2e-5 | 0.2 | 5 |
+
+The first member matches the A4 training settings; the others test whether faster
+fusion learning and milder corruption help. Dev logs and TensorBoard report the
+mean gate value and fraction below 0.01 on sentence words with context. Gains
+are experimental: A4 previously scored 0.6435 English test F1 versus A3's 0.6409,
+and 0.7201 pooled multilingual F1 versus A3's 0.7202. Closing the fusion gate does
+not remove context already attended to inside the transformer backbone.
+
+The launcher uses `setsid` and `nohup`, redirects stdin, and writes a master log,
+per-step logs, and a PID file. It survives terminal/SSH disconnection while the
+host remains running. Offline Hugging Face mode uses the cached backbone and
+tokenizer. A failed step stops the sequence. Existing experiment directories are
+protected; set `EXPERIMENT_PREFIX=ens_v2` for another complete run. `EPOCHS` and
+`GPU` can also be set through the environment. Completed runs are not automatically
+resumed after a host reboot or process termination.
+
+To run only ensemble inference after training:
+
+```bash
+.venv/bin/python -m src.multiconer_ner.main --language EN-English \
+    --ensemble-model-dirs models/ens_seed1/best_model,models/ens_seed2/best_model,models/ens_seed3/best_model \
+    --eval-batch-size 32 --amp --experiment-name ens_a5
+```
+
+This path never trains or overwrites model checkpoints. It restores saved
+retrieval and tokenization settings, averages emissions **and** CRF start,
+transition and end scores, and writes `outputs/ens_a5_ensemble/`. Equal weights
+are the default; `--ensemble-weights 1,1,1` specifies explicit weights. Members
+must share label IDs, tokenizer behavior, input/retrieval settings, and CRF mode.
+Incompatible members fail with an error rather than averaging misaligned tokens.
+`--epochs` and the training `--batch-size` have no effect on inference; use
+`--eval-batch-size` to control its batch size.
+
+Offline regression checks:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 HF_HUB_OFFLINE=1 .venv/bin/python -m unittest discover -s tests -v
+bash -n run_a5.sh start_all_bg.sh
+```
+
+### Completed results and the next experiment (18 November 2026)
+
+The English A5 run completed at 23:11 IST with exit status 0. All three
+members and the ensemble used only EN-English. Its file named
+`pooled_test_metrics.json` therefore contains English only. A5 does not require
+English-only training; `run_a5.sh` simply did not include a multilingual step.
+
+Reproduce the comparison from saved metric files:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 .venv/bin/python scripts/results_table.py
+```
+
+| Stage | EN-only training: EN F1 | Pooled training: EN F1 | Pooled training: 12-language F1 |
+|---|---:|---:|---:|
+| A0 baseline | 62.81 | 67.16 | 70.42 |
+| A1 retrieval | 58.13 | 61.23 | 65.08 |
+| A2 filtered + K-fold | 63.16 | 67.66 | 70.94 |
+| A3 noise training | 64.09 | 68.77 | 72.02 |
+| A4 gated fusion | 64.35 | 68.72 | 72.01 |
+| A5 ensemble | 65.33 | pending | pending |
+
+These are strict span micro F1 percentages. A1/A2 use the corrected pooled
+files (`pooled_test_metrics_rescored.json`), not the older Chinese evaluation.
+The separate English XLM-R-large baseline scored 68.14; it is not part of the
+base-backbone ablation table.
+
+The A5 members scored 64.42 / 62.73 / 62.90 on English test. Their best dev
+scores were 64.87 / 64.06 / 63.75, versus ensemble dev 65.34 and test 65.33.
+The increased fusion LR opened the gates, but did not improve dev F1. A closed
+post-backbone gate cannot undo retrieved context already seen by self-attention.
+The existing `noise_lambda_context` term is token CE on context-conditioned
+logits, not a forward pass without context.
+
+`run_a6.sh` tests weights-only transfer from the existing pooled A3 checkpoint,
+with a fresh optimizer, LR 1e-5, two epochs, milder corruption (0.2), KL weight
+0.5, and actual input context dropout (0.3). The whole retrieved prefix is
+removed before encoding for 30% of training examples; both clean/noisy views
+share that decision. Dev/test retain ordinary retrieval. The starting weights
+are evaluated and saved at step 0, so adaptation must improve dev F1 to replace
+them. The historical A3 checkpoint did not save its auxiliary coarse head;
+transfer therefore keeps its saved backbone, fine classifier and CRF, and uses
+no coarse head or fusion module. Starting-checkpoint retention protects only
+the selected dev score, not an unseen test score.
+
+```bash
+RUNNER=run_a6.sh ./start_all_bg.sh
+tail -f logs/run_a6_latest/master.log
+```
+
+Steps run sequentially: English adaptation (`a6_transfer_en`), explicit
+12-language pooled adaptation (`a6_transfer_multi`), then pooled A5 inference
+from the existing multilingual A2/A3/A4 checkpoints (`ens_a5_multi_ensemble`).
+This pooled ensemble uses fixed equal weights and different members from the
+English ensemble, so report its composition alongside its score. It needs no
+new seed training. New experiment directories protect all earlier results.
+The experiment is a hypothesis; improvement is not guaranteed.
+Multilingual initialization followed by language-specific NER fine-tuning is
+also supported by [Mueller et al., ACL 2020](https://arxiv.org/abs/2005.00847).
+Input context dropout is an additional experiment here, not a claim from that paper.
+
+Validation: offline regression tests cover context removal in both views,
+unchanged dev encoding, exact transfer of saved weights, incompatible labels,
+retention of the starting checkpoint, and the explicit pooled runner step.
+`scripts/smoke_adaptation.py` checks two epochs on tiny EN/ZH splits, saving,
+reloading, final scoring, and identical-member ensemble parity on the GPU.
 
 ## How A1/A2 work (data layer only)
 
@@ -362,25 +495,25 @@ This directly addresses the finding that **unfiltered retrieval hurts performanc
 | **Dual forward pass** | Each training batch is passed through the model twice: once clean, once noisy. Loss is computed on both. |
 | **KL divergence** (`--noise-lambda-kl`) | KL divergence between clean and noisy prediction distributions forces the model to produce similar outputs regardless of noise. |
 | **Coarse head** (`--coarse-head`) | Auxiliary 13-way classification head (PER, LOC, ORG, PROD, EVT, MISC) provides regularization for fine-grained decisions. |
-| **No-context loss** (`--noise-lambda-context`) | Forces the model to predict entities correctly even without relying on retrieved context. |
+| **Auxiliary sentence-token CE** (`--noise-lambda-context`) | Adds token-level CE alongside CRF loss on the same context-conditioned logits. Use `--context-dropout` for actual training inputs without retrieved context. |
 
 **Stage A4 — Gated fusion (model):**
 
 | A4 component | How it works |
 |--------------|--------------|
-| **Gated fusion** (`--use-gated-fusion`) | Learns per-token gate `g = sigmoid(MLP([sentence_hidden; context_pooled]))` to mix sentence representation `h` with retrieved context `k`: `z = g*k + (1-g)*h`. Inspired by DAMO-NLP U-RaNER infusion (post-infusion performed best) and PAI's entity-aware attention. |
-| **Context pooling** | Context tokens are mean-pooled into a single vector; the gate is computed per sentence token using `[h_t; k_pooled]` as input. |
+| **Gated fusion** (`--use-gated-fusion`) | Learns per-token gate `g = sigmoid(MLP([sentence_hidden; context_attended]))` to mix sentence representation `h` with retrieved context `k`: `z = g*k + (1-g)*h`. Inspired by DAMO-NLP U-RaNER infusion (post-infusion performed best) and PAI's entity-aware attention. |
+| **Context pooling** | Each sentence token attends over the context to obtain its own vector; the gate is computed per sentence token using `[h_t; k_t]` as input. |
 | **Context masking** | Context token positions are zeroed out after fusion — only sentence positions contribute to NER loss. |
 | **Init bias** | Gate bias initialized to -3.0 so it starts mostly closed (`g ≈ 0.05`), opening only when context helps. |
 
 This directly addresses the finding that **retrieval helps some languages but hurts others** (Bangla/Hindi improve; Chinese/English/Italian decline with naive retrieval). A4 lets the model learn per-token whether to trust context, rather than using a hard threshold.
 
-**Stage A5 — Gated fusion (model):**
+**Stage A5 — Ensemble inference:**
 
 | A5 component | How it works |
 |--------------|--------------|
-| **Logit averaging** (`--ensemble-model-dirs`) | Loads multiple trained model directories and averages their token-level logits before decoding. Each model is evaluated independently on the same test sentences, and their logits are averaged (micro-averaged) before the CRF/argmax decoding step. |
-| **Model diversity** | Works best when ensemble members differ — different random seeds, different backbones (xlm-roberta-base vs xlm-roberta-large), or different configurations (with/without CRF, with/without gated fusion, with/without noise training). |
+| **Logit averaging** (`--ensemble-model-dirs`) | Loads multiple trained model directories and averages their token-level logits before decoding. Each model is evaluated independently on the same test sentences, and their logits are averaged (weighted arithmetic mean) together with CRF transition scores before decoding. |
+| **Model diversity** | Works best when ensemble members differ — different random seeds, different backbones (xlm-roberta-base vs xlm-roberta-large), or different compatible training configurations (gated fusion, noise settings, or learning rates). All members must share CRF mode and preprocessing. |
 | **No retraining needed** | Unlike A1–A4, A5 is purely an inference-time ensemble. You train N separate models (each with its own experiment name) and then combine them at prediction time. No retraining is required. |
 | **Per-language evaluation** | The ensemble is evaluated per language (same as single-model evaluation), then pooled for a final micro-averaged score across all languages. |
 
@@ -393,7 +526,7 @@ After a run you will find:
   - `training_summary.json` — best dev F1, per-language + pooled test metrics
   - `label2id.json`, `id2label.json` — label mappings
   - `model_config.json` — backbone + num_labels + use_crf + coarse_head + use_gated_fusion
-  - tokenizer files + model weights + `crf.bin` + `gated_fusion.bin` (if A4 used)
+  - tokenizer files + model weights + `crf.bin` + `coarse_head.bin` (if enabled) + `gated_fusion.bin` (if A4 used)
 - `runs/<experiment_name>/` — TensorBoard logs (`tensorboard --logdir runs`)
 - `outputs/<experiment_name>/<language>/`
   - `test_predictions.conlt` — token<TAB>pred_tag CoNLL predictions

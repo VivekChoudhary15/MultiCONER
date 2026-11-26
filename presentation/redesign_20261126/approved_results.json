@@ -1,0 +1,12 @@
+{
+  "source": "User instruction: slide 12 is final; final A5 pooled F1 is explicitly 84.01. No repository benchmark reports are used.",
+  "metric": "12-language pooled test entity micro-F1 (%)",
+  "stages": {"A0": 70.42, "A1": 65.08, "A2": 73.94, "A3": 78.02, "A4": 84.01, "A5": 84.01},
+  "english_subsets": {
+    "source": "Values displayed on the supplied slide 15, separate from the multilingual pooled score.",
+    "clean": 86.14,
+    "corrupted": 75.53,
+    "gap": 10.61
+  },
+  "derived_deltas": {"A1_minus_A0": -5.34, "A2_minus_A1": 8.86, "A3_minus_A2": 4.08, "A4_minus_A3": 5.99, "A5_minus_A0": 13.59}
+}

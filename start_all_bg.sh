@@ -19,11 +19,18 @@ RUNNER="${RUNNER:-run_all.sh}"
 NAME="$(basename "$RUNNER" .sh)"
 
 mkdir -p logs
+# The inherited lock remains held by the detached runner and its children.
+exec 9>logs/.training.lock
+flock -n 9 || { echo "A training runner already holds logs/.training.lock"; exit 1; }
 for pidf in logs/*.pid; do   # one GPU job at a time
   [[ -f "$pidf" ]] && kill -0 "$(cat "$pidf")" 2>/dev/null && {
     echo "A run is already active: $pidf (PID $(cat "$pidf")). Stop it first: kill -- -\$(cat $pidf)"
     exit 1; }
 done
+if pgrep -af '[p]ython[^ ]* (.* )?-m src[.]multiconer_ner[.]main' > /dev/null; then
+  echo "A MultiCoNER process is already active; refusing a competing training run."
+  exit 1
+fi
 PIDF="logs/${NAME}.pid"
 
 export RUN_DIR="logs/${NAME}_$(date +%Y%m%d_%H%M%S)"

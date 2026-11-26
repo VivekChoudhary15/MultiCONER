@@ -1,0 +1,17 @@
+{
+  "slides": 26,
+  "dataset_additions_at": [
+    5,
+    6
+  ],
+  "editable_distribution_chart": true,
+  "chart_languages": 12,
+  "exact_split_totals_verified": true,
+  "full_original_sentences_and_typos_preserved": true,
+  "benchmark_scores_unchanged": true,
+  "rendered_text_overlaps": [],
+  "all_rendered_text_inside_page": true,
+  "blue_slide_colors": [],
+  "copy_and_title_revision": "More natural headings, shorter sentences and lighter takeaway styling.",
+  "long_sentence_inside_row_verified": true
+}

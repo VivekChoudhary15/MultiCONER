@@ -1,0 +1,26 @@
+[R1] Fetahu et al. (2023). SemEval-2023 Task 2: Fine-grained Multilingual Named Entity Recognition (MultiCoNER 2).
+https://aclanthology.org/2023.semeval-1.310/
+
+[R2] Fetahu et al. (2023). MultiCoNER v2: a Large Multilingual Dataset for Fine-grained and Noisy Named Entity Recognition.
+https://aclanthology.org/2023.findings-emnlp.134/
+
+[R3] Conneau et al. (2020). Unsupervised Cross-lingual Representation Learning at Scale. ACL.
+https://aclanthology.org/2020.acl-main.747/
+
+[R4] Tan et al. (2023). DAMO-NLP at SemEval-2023 Task 2: A Unified Retrieval-augmented System for Multilingual NER.
+https://aclanthology.org/2023.semeval-1.277/
+
+[R5] Ma et al. (2023). PAI at SemEval-2023 Task 2: A Universal System for NER with External Entity Information.
+https://aclanthology.org/2023.semeval-1.102/
+
+[R6] MultiCoNER II task organizers. Dataset, taxonomy, and official leaderboard (macro-F1).
+https://multiconer.github.io/results
+
+[R7] Robertson & Zaragoza (2009). The Probabilistic Relevance Framework: BM25 and Beyond.
+https://doi.org/10.1561/1500000019
+
+[R8] Lafferty, McCallum & Pereira (2001). Conditional Random Fields: Probabilistic Models for Segmenting and Labeling Sequence Data.
+https://www.cs.cmu.edu/afs/cs/usr/lafferty/www/publications.html
+
+[R9] Loshchilov & Hutter (2019). Decoupled Weight Decay Regularization. ICLR.
+https://openreview.net/forum?id=Bkg6RiCqY7

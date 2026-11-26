@@ -27,7 +27,7 @@ from transformers import AutoModel, AutoConfig, PreTrainedTokenizerBase
 #
 # The gate lets the model learn to trust or ignore retrieved context per token.
 # When knowledge is wrong/irrelevant, g -> 0 and the model falls back to
-# sentence-only representations.
+# backbone sentence representations (which have already attended to context).
 # --------------------------------------------------------------------------- #
 class _GatedFusion(nn.Module):
     """Gated fusion layer: z_t = g_t * k_t + (1 - g_t) * h_t.
@@ -157,12 +157,11 @@ class _CRF(nn.Module):
             # torchcrf.forward returns the LOG-LIKELIHOOD (higher = better), so
             # negate it to get a loss to minimise.
             return -self.backend(emissions, tags, mask=mask, reduction="mean")
-        # TorchCRF: forward(h, labels, mask) may return per-sequence or summed NLL.
-        # Force it to a scalar mean over the batch.
+        # TorchCRF also returns log-likelihood; negate its batch mean for NLL.
         nll = self.backend(emissions, tags, mask)
         if nll.dim() > 0:
             nll = nll.mean()
-        return nll
+        return -nll
 
     def decode(
         self, emissions: torch.Tensor, mask: torch.BoolTensor
@@ -398,6 +397,8 @@ class MultilingualNER(nn.Module):
         # Gated fusion weights (if present).
         if self.use_gated_fusion and self.gated_fusion is not None:
             torch.save(self.gated_fusion.state_dict(), output_dir / "gated_fusion.bin")
+        if self.coarse_head is not None:
+            torch.save(self.coarse_head.state_dict(), output_dir / "coarse_head.bin")
 
         # Tokenizer.
         tokenizer.save_pretrained(output_dir)
@@ -412,6 +413,7 @@ class MultilingualNER(nn.Module):
             "model_name": self.model_name,
             "num_labels": self.num_labels,
             "use_crf": self.use_crf,
+            "coarse_head": self.coarse_head is not None,
             "use_gated_fusion": self.use_gated_fusion,
             "gated_fusion_hidden": self.gated_fusion_hidden,
         }
@@ -428,6 +430,10 @@ class MultilingualNER(nn.Module):
         self.classifier.load_state_dict(
             torch.load(ckpt_dir / "classifier.bin", map_location="cpu")
         )
+        if self.coarse_head is not None:
+            self.coarse_head.load_state_dict(
+                torch.load(ckpt_dir / "coarse_head.bin", map_location="cpu")
+            )
         crf_path = ckpt_dir / "crf.bin"
         if self.use_crf and self.crf is not None:
             if not crf_path.exists():
@@ -447,6 +453,8 @@ class MultilingualNER(nn.Module):
             label2id = json.load(f)
         with open(output_dir / "id2label.json", "r", encoding="utf-8") as f:
             id2label = {int(k): v for k, v in json.load(f).items()}
+        if {v: k for k, v in label2id.items()} != id2label:
+            raise ValueError(f"Inconsistent checkpoint label mappings: {output_dir}")
         with open(output_dir / "model_config.json", "r", encoding="utf-8") as f:
             model_cfg = json.load(f)
 
@@ -457,15 +465,21 @@ class MultilingualNER(nn.Module):
             id2label=id2label,
             label2id=label2id,
             use_crf=model_cfg.get("use_crf", False),
+            coarse_head=model_cfg.get("coarse_head", False),
             use_gated_fusion=model_cfg.get("use_gated_fusion", False),
             gated_fusion_hidden=model_cfg.get("gated_fusion_hidden", 256),
         )
         model.model_name = model_cfg["model_name"]
+        if model_cfg.get("use_crf") and not model.use_crf:
+            raise ImportError("The checkpoint requires a CRF backend; refusing to use a random linear decoder")
 
         classifier_path = output_dir / "classifier.bin"
-        if classifier_path.exists():
-            model.classifier.load_state_dict(
-                torch.load(classifier_path, map_location="cpu")
+        model.classifier.load_state_dict(
+            torch.load(classifier_path, map_location="cpu")
+        )
+        if model.coarse_head is not None:
+            model.coarse_head.load_state_dict(
+                torch.load(output_dir / "coarse_head.bin", map_location="cpu")
             )
         dropout_path = output_dir / "dropout.bin"
         if dropout_path.exists():
@@ -473,7 +487,7 @@ class MultilingualNER(nn.Module):
                 torch.load(dropout_path, map_location="cpu")
             )
         crf_path = output_dir / "crf.bin"
-        if model.use_crf and crf_path.exists():
+        if model.use_crf:
             model.crf.load_state_dict(torch.load(crf_path, map_location="cpu"))
         if model.gated_fusion is not None:
             model.gated_fusion.load_state_dict(

@@ -1,0 +1,2661 @@
+{
+  "dataset": [
+    {
+      "language": "BN-Bangla",
+      "split": "train",
+      "sentences": 9708,
+      "tokens": 130181,
+      "mean_length": 13.40966213432221,
+      "corrupted": 0,
+      "entities": 13223
+    },
+    {
+      "language": "BN-Bangla",
+      "split": "dev",
+      "sentences": 507,
+      "tokens": 6772,
+      "mean_length": 13.357001972386588,
+      "corrupted": 0,
+      "entities": 676
+    },
+    {
+      "language": "BN-Bangla",
+      "split": "test",
+      "sentences": 19859,
+      "tokens": 256556,
+      "mean_length": 12.918878090538295,
+      "corrupted": 0,
+      "entities": 25013
+    },
+    {
+      "language": "DE-German",
+      "split": "train",
+      "sentences": 9785,
+      "tokens": 148310,
+      "mean_length": 15.15687276443536,
+      "corrupted": 0,
+      "entities": 15951
+    },
+    {
+      "language": "DE-German",
+      "split": "dev",
+      "sentences": 512,
+      "tokens": 7502,
+      "mean_length": 14.65234375,
+      "corrupted": 0,
+      "entities": 841
+    },
+    {
+      "language": "DE-German",
+      "split": "test",
+      "sentences": 20145,
+      "tokens": 292718,
+      "mean_length": 14.530553487217672,
+      "corrupted": 5880,
+      "entities": 28877
+    },
+    {
+      "language": "EN-English",
+      "split": "train",
+      "sentences": 16778,
+      "tokens": 253011,
+      "mean_length": 15.079926093694123,
+      "corrupted": 0,
+      "entities": 25449
+    },
+    {
+      "language": "EN-English",
+      "split": "dev",
+      "sentences": 871,
+      "tokens": 13323,
+      "mean_length": 15.296211251435132,
+      "corrupted": 0,
+      "entities": 1296
+    },
+    {
+      "language": "EN-English",
+      "split": "test",
+      "sentences": 249980,
+      "tokens": 3773671,
+      "mean_length": 15.095891671333707,
+      "corrupted": 74960,
+      "entities": 377805
+    },
+    {
+      "language": "ES-Spanish",
+      "split": "train",
+      "sentences": 16453,
+      "tokens": 262814,
+      "mean_length": 15.973621831884763,
+      "corrupted": 0,
+      "entities": 23907
+    },
+    {
+      "language": "ES-Spanish",
+      "split": "dev",
+      "sentences": 854,
+      "tokens": 13462,
+      "mean_length": 15.763466042154567,
+      "corrupted": 0,
+      "entities": 1231
+    },
+    {
+      "language": "ES-Spanish",
+      "split": "test",
+      "sentences": 246900,
+      "tokens": 3925900,
+      "mean_length": 15.900769542324827,
+      "corrupted": 74050,
+      "entities": 356374
+    },
+    {
+      "language": "FA-Farsi",
+      "split": "train",
+      "sentences": 16321,
+      "tokens": 291067,
+      "mean_length": 17.833894981925127,
+      "corrupted": 0,
+      "entities": 23662
+    },
+    {
+      "language": "FA-Farsi",
+      "split": "dev",
+      "sentences": 855,
+      "tokens": 15850,
+      "mean_length": 18.538011695906434,
+      "corrupted": 0,
+      "entities": 1236
+    },
+    {
+      "language": "FA-Farsi",
+      "split": "test",
+      "sentences": 219168,
+      "tokens": 3847913,
+      "mean_length": 17.556910680391297,
+      "corrupted": 0,
+      "entities": 312115
+    },
+    {
+      "language": "FR-French",
+      "split": "train",
+      "sentences": 16548,
+      "tokens": 247743,
+      "mean_length": 14.971174764321972,
+      "corrupted": 0,
+      "entities": 26377
+    },
+    {
+      "language": "FR-French",
+      "split": "dev",
+      "sentences": 857,
+      "tokens": 13062,
+      "mean_length": 15.241540256709452,
+      "corrupted": 0,
+      "entities": 1352
+    },
+    {
+      "language": "FR-French",
+      "split": "test",
+      "sentences": 249786,
+      "tokens": 3742924,
+      "mean_length": 14.984522751475263,
+      "corrupted": 74918,
+      "entities": 398195
+    },
+    {
+      "language": "HI-Hindi",
+      "split": "train",
+      "sentences": 9632,
+      "tokens": 159454,
+      "mean_length": 16.554609634551493,
+      "corrupted": 0,
+      "entities": 12870
+    },
+    {
+      "language": "HI-Hindi",
+      "split": "dev",
+      "sentences": 514,
+      "tokens": 8639,
+      "mean_length": 16.80739299610895,
+      "corrupted": 0,
+      "entities": 684
+    },
+    {
+      "language": "HI-Hindi",
+      "split": "test",
+      "sentences": 18399,
+      "tokens": 295289,
+      "mean_length": 16.04918745583999,
+      "corrupted": 0,
+      "entities": 23199
+    },
+    {
+      "language": "IT-Italian",
+      "split": "train",
+      "sentences": 16579,
+      "tokens": 238208,
+      "mean_length": 14.368055974425477,
+      "corrupted": 0,
+      "entities": 26443
+    },
+    {
+      "language": "IT-Italian",
+      "split": "dev",
+      "sentences": 858,
+      "tokens": 12336,
+      "mean_length": 14.377622377622378,
+      "corrupted": 0,
+      "entities": 1398
+    },
+    {
+      "language": "IT-Italian",
+      "split": "test",
+      "sentences": 247881,
+      "tokens": 3553733,
+      "mean_length": 14.336447730967683,
+      "corrupted": 74334,
+      "entities": 397222
+    },
+    {
+      "language": "PT-Portuguese",
+      "split": "train",
+      "sentences": 16469,
+      "tokens": 258414,
+      "mean_length": 15.690934482968,
+      "corrupted": 0,
+      "entities": 24439
+    },
+    {
+      "language": "PT-Portuguese",
+      "split": "dev",
+      "sentences": 854,
+      "tokens": 13237,
+      "mean_length": 15.5,
+      "corrupted": 0,
+      "entities": 1292
+    },
+    {
+      "language": "PT-Portuguese",
+      "split": "test",
+      "sentences": 229490,
+      "tokens": 3596737,
+      "mean_length": 15.672739552921696,
+      "corrupted": 68822,
+      "entities": 340752
+    },
+    {
+      "language": "SV-Swedish",
+      "split": "train",
+      "sentences": 16363,
+      "tokens": 213754,
+      "mean_length": 13.063252459817882,
+      "corrupted": 0,
+      "entities": 25414
+    },
+    {
+      "language": "SV-Swedish",
+      "split": "dev",
+      "sentences": 856,
+      "tokens": 11286,
+      "mean_length": 13.184579439252337,
+      "corrupted": 0,
+      "entities": 1391
+    },
+    {
+      "language": "SV-Swedish",
+      "split": "test",
+      "sentences": 231190,
+      "tokens": 2998467,
+      "mean_length": 12.969708897443661,
+      "corrupted": 69342,
+      "entities": 361159
+    },
+    {
+      "language": "UK-Ukrainian",
+      "split": "train",
+      "sentences": 16429,
+      "tokens": 223928,
+      "mean_length": 13.630044433623471,
+      "corrupted": 0,
+      "entities": 21956
+    },
+    {
+      "language": "UK-Ukrainian",
+      "split": "dev",
+      "sentences": 851,
+      "tokens": 11538,
+      "mean_length": 13.558166862514689,
+      "corrupted": 0,
+      "entities": 1135
+    },
+    {
+      "language": "UK-Ukrainian",
+      "split": "test",
+      "sentences": 238296,
+      "tokens": 3238541,
+      "mean_length": 13.590412763957431,
+      "corrupted": 0,
+      "entities": 315374
+    },
+    {
+      "language": "ZH-Chinese",
+      "split": "train",
+      "sentences": 9759,
+      "tokens": 245606,
+      "mean_length": 25.167127779485604,
+      "corrupted": 0,
+      "entities": 15228
+    },
+    {
+      "language": "ZH-Chinese",
+      "split": "dev",
+      "sentences": 506,
+      "tokens": 12816,
+      "mean_length": 25.32806324110672,
+      "corrupted": 0,
+      "entities": 773
+    },
+    {
+      "language": "ZH-Chinese",
+      "split": "test",
+      "sentences": 20265,
+      "tokens": 489605,
+      "mean_length": 24.160128300024674,
+      "corrupted": 5696,
+      "entities": 27999
+    }
+  ],
+  "train_entity_counts": {
+    "OtherPROD": 8299,
+    "HumanSettlement": 33140,
+    "ORG": 12721,
+    "PublicCorp": 4722,
+    "Software": 6251,
+    "Medication/Vaccine": 4016,
+    "AerospaceManufacturer": 2577,
+    "Disease": 4208,
+    "PrivateCorp": 1485,
+    "WrittenWork": 11232,
+    "Artist": 31833,
+    "MusicalGRP": 6989,
+    "OtherPER": 16549,
+    "Vehicle": 3988,
+    "Politician": 11690,
+    "Athlete": 14088,
+    "VisualWork": 13097,
+    "Facility": 9498,
+    "CarManufacturer": 3018,
+    "Food": 4302,
+    "OtherLOC": 3988,
+    "SportsManager": 3794,
+    "Scientist": 3398,
+    "Station": 3744,
+    "Symptom": 2471,
+    "Cleric": 4124,
+    "SportsGRP": 7176,
+    "ArtWork": 2268,
+    "MedicalProcedure": 2829,
+    "Drink": 2725,
+    "MusicalWork": 7806,
+    "AnatomicalStructure": 4440,
+    "Clothing": 2453
+  },
+  "train_tag_counts": {
+    "O": 2132500,
+    "B-OtherPROD": 8299,
+    "I-OtherPROD": 6131,
+    "B-HumanSettlement": 33140,
+    "B-ORG": 12721,
+    "I-ORG": 18198,
+    "I-HumanSettlement": 11493,
+    "B-PublicCorp": 4722,
+    "I-PublicCorp": 3584,
+    "B-Software": 6251,
+    "B-Medication/Vaccine": 4016,
+    "B-AerospaceManufacturer": 2577,
+    "I-AerospaceManufacturer": 2394,
+    "I-Software": 6318,
+    "B-Disease": 4208,
+    "B-PrivateCorp": 1485,
+    "I-PrivateCorp": 1344,
+    "B-WrittenWork": 11232,
+    "I-WrittenWork": 12602,
+    "B-Artist": 31833,
+    "I-Artist": 40218,
+    "B-MusicalGRP": 6989,
+    "B-OtherPER": 16549,
+    "B-Vehicle": 3988,
+    "I-Vehicle": 3597,
+    "I-Medication/Vaccine": 1622,
+    "B-Politician": 11690,
+    "I-Politician": 17121,
+    "B-Athlete": 14088,
+    "I-Athlete": 18309,
+    "I-OtherPER": 24073,
+    "B-VisualWork": 13097,
+    "I-VisualWork": 25300,
+    "B-Facility": 9498,
+    "I-Facility": 13916,
+    "B-CarManufacturer": 3018,
+    "I-CarManufacturer": 1876,
+    "B-Food": 4302,
+    "I-Disease": 2921,
+    "B-OtherLOC": 3988,
+    "I-OtherLOC": 5581,
+    "B-SportsManager": 3794,
+    "B-Scientist": 3398,
+    "B-Station": 3744,
+    "I-Station": 5864,
+    "B-Symptom": 2471,
+    "I-Scientist": 5273,
+    "B-Cleric": 4124,
+    "B-SportsGRP": 7176,
+    "I-SportsGRP": 11395,
+    "I-Cleric": 6356,
+    "B-ArtWork": 2268,
+    "B-MedicalProcedure": 2829,
+    "I-ArtWork": 4468,
+    "I-Food": 1606,
+    "B-Drink": 2725,
+    "I-SportsManager": 5126,
+    "B-MusicalWork": 7806,
+    "I-MusicalWork": 13071,
+    "I-MedicalProcedure": 2012,
+    "I-MusicalGRP": 8186,
+    "I-Symptom": 1261,
+    "B-AnatomicalStructure": 4440,
+    "I-AnatomicalStructure": 1645,
+    "B-Clothing": 2453,
+    "I-Clothing": 1031,
+    "I-Drink": 1179
+  },
+  "bio_repairs_train": 0,
+  "sample": {
+    "tokens": [
+      "the",
+      "regular",
+      "cast",
+      "was",
+      "sid",
+      "jjames",
+      "peggy",
+      "mount",
+      "john",
+      "le",
+      "mesurier",
+      "and",
+      "keith",
+      "marsh",
+      "."
+    ],
+    "tags": [
+      "O",
+      "O",
+      "O",
+      "O",
+      "B-Artist",
+      "I-Artist",
+      "B-OtherPER",
+      "I-OtherPER",
+      "B-Artist",
+      "I-Artist",
+      "I-Artist",
+      "O",
+      "B-Artist",
+      "I-Artist",
+      "O"
+    ],
+    "metadata": "# id e6021386-a384-4eb0-a6a5-31ad4dcad51f\tdomain=en corrupt=True\tchanged_tokens=[(jjames,james)] changed_indexes=[5]"
+  },
+  "kb": {
+    "entries": 168139,
+    "by_language": {
+      "EN-English": 20440,
+      "BN-Bangla": 5997,
+      "HI-Hindi": 5138,
+      "DE-German": 11413,
+      "ES-Spanish": 16886,
+      "FR-French": 18832,
+      "IT-Italian": 18782,
+      "PT-Portuguese": 15673,
+      "SV-Swedish": 14864,
+      "UK-Ukrainian": 15282,
+      "FA-Farsi": 14602,
+      "ZH-Chinese": 10230
+    },
+    "descriptions": 168139
+  },
+  "scores": [
+    {
+      "experiment": "a0_en_baseline",
+      "language": "POOLED",
+      "precision": 62.90054574025312,
+      "recall": 62.722568520797765,
+      "f1": 62.81143105543635,
+      "source": "outputs/a0_en_baseline/pooled_test_metrics.json"
+    },
+    {
+      "experiment": "a0_en_baseline",
+      "language": "EN-English",
+      "precision": 62.90054574025312,
+      "recall": 62.722568520797765,
+      "f1": 62.81143105543635,
+      "source": "outputs/a0_en_baseline/EN-English/test_metrics.json"
+    },
+    {
+      "experiment": "a0_en_xlmr_large_run1",
+      "language": "POOLED",
+      "precision": 67.98619344979316,
+      "recall": 68.2966080385384,
+      "f1": 68.14104722480803,
+      "source": "outputs/a0_en_xlmr_large_run1/pooled_test_metrics.json"
+    },
+    {
+      "experiment": "a0_en_xlmr_large_run1",
+      "language": "EN-English",
+      "precision": 67.98619344979316,
+      "recall": 68.2966080385384,
+      "f1": 68.14104722480803,
+      "source": "outputs/a0_en_xlmr_large_run1/EN-English/test_metrics.json"
+    },
+    {
+      "experiment": "a0_zh",
+      "language": "POOLED",
+      "precision": 55.21275829793362,
+      "recall": 54.77695631986856,
+      "f1": 54.99399394015454,
+      "source": "outputs/a0_zh/pooled_test_metrics.json"
+    },
+    {
+      "experiment": "a0_zh",
+      "language": "ZH-Chinese",
+      "precision": 55.21275829793362,
+      "recall": 54.77695631986856,
+      "f1": 54.99399394015454,
+      "source": "outputs/a0_zh/ZH-Chinese/test_metrics.json"
+    },
+    {
+      "experiment": "a1_en_retrieval",
+      "language": "POOLED",
+      "precision": 58.889507640067905,
+      "recall": 57.38065933484204,
+      "f1": 58.12529325808051,
+      "source": "outputs/a1_en_retrieval/pooled_test_metrics.json"
+    },
+    {
+      "experiment": "a1_en_retrieval",
+      "language": "EN-English",
+      "precision": 58.889507640067905,
+      "recall": 57.38065933484204,
+      "f1": 58.12529325808051,
+      "source": "outputs/a1_en_retrieval/EN-English/test_metrics.json"
+    },
+    {
+      "experiment": "a1_multi_retrieval",
+      "language": "POOLED",
+      "precision": 66.38943325811034,
+      "recall": 63.81444474660724,
+      "f1": 65.07647675831514,
+      "source": "outputs/a1_multi_retrieval/pooled_test_metrics_rescored.json"
+    },
+    {
+      "experiment": "a1_multi_retrieval",
+      "language": "BN-Bangla",
+      "precision": 72.4896164182751,
+      "recall": 71.19376124775046,
+      "f1": 71.8358452878155,
+      "source": "outputs/a1_multi_retrieval/BN-Bangla/test_metrics.json"
+    },
+    {
+      "experiment": "a1_multi_retrieval",
+      "language": "DE-German",
+      "precision": 64.99752107089736,
+      "recall": 63.559233992450736,
+      "f1": 64.27033178674604,
+      "source": "outputs/a1_multi_retrieval/DE-German/test_metrics.json"
+    },
+    {
+      "experiment": "a1_multi_retrieval",
+      "language": "EN-English",
+      "precision": 62.50068913808122,
+      "recall": 60.013763714085314,
+      "f1": 61.231985330357276,
+      "source": "outputs/a1_multi_retrieval/EN-English/test_metrics.json"
+    },
+    {
+      "experiment": "a1_multi_retrieval",
+      "language": "ES-Spanish",
+      "precision": 65.4162004563262,
+      "recall": 62.83240968081375,
+      "f1": 64.09827759441457,
+      "source": "outputs/a1_multi_retrieval/ES-Spanish/test_metrics.json"
+    },
+    {
+      "experiment": "a1_multi_retrieval",
+      "language": "FA-Farsi",
+      "precision": 64.85339057789203,
+      "recall": 60.82365161191044,
+      "f1": 62.77391583426252,
+      "source": "outputs/a1_multi_retrieval/FA-Farsi/test_metrics.json"
+    },
+    {
+      "experiment": "a1_multi_retrieval",
+      "language": "FR-French",
+      "precision": 64.12829538665267,
+      "recall": 62.26691813348669,
+      "f1": 63.183900840430354,
+      "source": "outputs/a1_multi_retrieval/FR-French/test_metrics.json"
+    },
+    {
+      "experiment": "a1_multi_retrieval",
+      "language": "HI-Hindi",
+      "precision": 75.69827510725857,
+      "recall": 74.53338505970085,
+      "f1": 75.11131382897852,
+      "source": "outputs/a1_multi_retrieval/HI-Hindi/test_metrics.json"
+    },
+    {
+      "experiment": "a1_multi_retrieval",
+      "language": "IT-Italian",
+      "precision": 67.71764547636785,
+      "recall": 65.90546344361591,
+      "f1": 66.79926615242903,
+      "source": "outputs/a1_multi_retrieval/IT-Italian/test_metrics.json"
+    },
+    {
+      "experiment": "a1_multi_retrieval",
+      "language": "PT-Portuguese",
+      "precision": 67.64881751397262,
+      "recall": 65.07411526824414,
+      "f1": 66.33649296897553,
+      "source": "outputs/a1_multi_retrieval/PT-Portuguese/test_metrics.json"
+    },
+    {
+      "experiment": "a1_multi_retrieval",
+      "language": "SV-Swedish",
+      "precision": 72.16252708973937,
+      "recall": 70.4387818107814,
+      "f1": 71.29023625070232,
+      "source": "outputs/a1_multi_retrieval/SV-Swedish/test_metrics.json"
+    },
+    {
+      "experiment": "a1_multi_retrieval",
+      "language": "UK-Ukrainian",
+      "precision": 68.01321809862735,
+      "recall": 63.645301761185415,
+      "f1": 65.75680471336891,
+      "source": "outputs/a1_multi_retrieval/UK-Ukrainian/test_metrics.json"
+    },
+    {
+      "experiment": "a1_multi_retrieval",
+      "language": "ZH-Chinese",
+      "precision": 47.53086419753087,
+      "recall": 44.42307692307692,
+      "f1": 45.92445328031809,
+      "source": "outputs/a1_multi_retrieval/ZH-Chinese/test_metrics.json"
+    },
+    {
+      "experiment": "a1_multi_retrieval",
+      "language": "ZH-Chinese_rescored",
+      "precision": 40.61308355855022,
+      "recall": 39.17997071323976,
+      "f1": 39.88365751681513,
+      "source": "outputs/a1_multi_retrieval/ZH-Chinese_rescored/test_metrics.json"
+    },
+    {
+      "experiment": "a1a2a3_en",
+      "language": "POOLED",
+      "precision": 64.40039335991364,
+      "recall": 63.78793292836251,
+      "f1": 64.09270003204715,
+      "source": "outputs/a1a2a3_en/pooled_test_metrics.json"
+    },
+    {
+      "experiment": "a1a2a3_en",
+      "language": "EN-English",
+      "precision": 64.40039335991364,
+      "recall": 63.78793292836251,
+      "f1": 64.09270003204715,
+      "source": "outputs/a1a2a3_en/EN-English/test_metrics.json"
+    },
+    {
+      "experiment": "a1a2a3_multi",
+      "language": "POOLED",
+      "precision": 72.39376764744779,
+      "recall": 71.65529498449439,
+      "f1": 72.02263841273395,
+      "source": "outputs/a1a2a3_multi/pooled_test_metrics.json"
+    },
+    {
+      "experiment": "a1a2a3_multi",
+      "language": "BN-Bangla",
+      "precision": 74.64879184394316,
+      "recall": 74.35333626514212,
+      "f1": 74.50077112584374,
+      "source": "outputs/a1a2a3_multi/BN-Bangla/test_metrics.json"
+    },
+    {
+      "experiment": "a1a2a3_multi",
+      "language": "DE-German",
+      "precision": 71.33714128415113,
+      "recall": 71.79416144336324,
+      "f1": 71.5649217280243,
+      "source": "outputs/a1a2a3_multi/DE-German/test_metrics.json"
+    },
+    {
+      "experiment": "a1a2a3_multi",
+      "language": "EN-English",
+      "precision": 69.12598924302682,
+      "recall": 68.41095274017019,
+      "f1": 68.76661230115126,
+      "source": "outputs/a1a2a3_multi/EN-English/test_metrics.json"
+    },
+    {
+      "experiment": "a1a2a3_multi",
+      "language": "ES-Spanish",
+      "precision": 71.51148757819531,
+      "recall": 70.66629252893722,
+      "f1": 71.08637786540736,
+      "source": "outputs/a1a2a3_multi/ES-Spanish/test_metrics.json"
+    },
+    {
+      "experiment": "a1a2a3_multi",
+      "language": "FA-Farsi",
+      "precision": 66.86762319329176,
+      "recall": 64.81905707832048,
+      "f1": 65.82740601430366,
+      "source": "outputs/a1a2a3_multi/FA-Farsi/test_metrics.json"
+    },
+    {
+      "experiment": "a1a2a3_multi",
+      "language": "FR-French",
+      "precision": 71.3842967397631,
+      "recall": 71.14694485392909,
+      "f1": 71.2654231702869,
+      "source": "outputs/a1a2a3_multi/FR-French/test_metrics.json"
+    },
+    {
+      "experiment": "a1a2a3_multi",
+      "language": "HI-Hindi",
+      "precision": 76.85764863347869,
+      "recall": 76.7317556791241,
+      "f1": 76.7946505608283,
+      "source": "outputs/a1a2a3_multi/HI-Hindi/test_metrics.json"
+    },
+    {
+      "experiment": "a1a2a3_multi",
+      "language": "IT-Italian",
+      "precision": 76.4838864838865,
+      "recall": 76.05797261984483,
+      "f1": 76.27033495238769,
+      "source": "outputs/a1a2a3_multi/IT-Italian/test_metrics.json"
+    },
+    {
+      "experiment": "a1a2a3_multi",
+      "language": "PT-Portuguese",
+      "precision": 73.49694381795436,
+      "recall": 72.58630151458682,
+      "f1": 73.03878432090526,
+      "source": "outputs/a1a2a3_multi/PT-Portuguese/test_metrics.json"
+    },
+    {
+      "experiment": "a1a2a3_multi",
+      "language": "SV-Swedish",
+      "precision": 76.70205295551241,
+      "recall": 77.12171093618046,
+      "f1": 76.91130949586771,
+      "source": "outputs/a1a2a3_multi/SV-Swedish/test_metrics.json"
+    },
+    {
+      "experiment": "a1a2a3_multi",
+      "language": "UK-Ukrainian",
+      "precision": 73.14411755165591,
+      "recall": 71.50113833099748,
+      "f1": 72.31329690346084,
+      "source": "outputs/a1a2a3_multi/UK-Ukrainian/test_metrics.json"
+    },
+    {
+      "experiment": "a1a2a3_multi",
+      "language": "ZH-Chinese",
+      "precision": 61.550436967059404,
+      "recall": 62.1307903853709,
+      "f1": 61.83925207066937,
+      "source": "outputs/a1a2a3_multi/ZH-Chinese/test_metrics.json"
+    },
+    {
+      "experiment": "a1a2a3a4_en",
+      "language": "POOLED",
+      "precision": 64.34494239579502,
+      "recall": 64.35039239819483,
+      "f1": 64.34766728159632,
+      "source": "outputs/a1a2a3a4_en/pooled_test_metrics.json"
+    },
+    {
+      "experiment": "a1a2a3a4_en",
+      "language": "EN-English",
+      "precision": 64.34494239579502,
+      "recall": 64.35039239819483,
+      "f1": 64.34766728159632,
+      "source": "outputs/a1a2a3a4_en/EN-English/test_metrics.json"
+    },
+    {
+      "experiment": "a1a2a3a4_multi",
+      "language": "POOLED",
+      "precision": 72.32643672840346,
+      "recall": 71.69142751497256,
+      "f1": 72.0075321679279,
+      "source": "outputs/a1a2a3a4_multi/pooled_test_metrics.json"
+    },
+    {
+      "experiment": "a1a2a3a4_multi",
+      "language": "BN-Bangla",
+      "precision": 74.7429718875502,
+      "recall": 74.40530923919562,
+      "f1": 74.57375833951076,
+      "source": "outputs/a1a2a3a4_multi/BN-Bangla/test_metrics.json"
+    },
+    {
+      "experiment": "a1a2a3a4_multi",
+      "language": "DE-German",
+      "precision": 71.17616669536766,
+      "recall": 71.56560584548257,
+      "f1": 71.3703550214118,
+      "source": "outputs/a1a2a3a4_multi/DE-German/test_metrics.json"
+    },
+    {
+      "experiment": "a1a2a3a4_multi",
+      "language": "EN-English",
+      "precision": 68.97624819001447,
+      "recall": 68.46468416246476,
+      "f1": 68.71951413906335,
+      "source": "outputs/a1a2a3a4_multi/EN-English/test_metrics.json"
+    },
+    {
+      "experiment": "a1a2a3a4_multi",
+      "language": "ES-Spanish",
+      "precision": 71.47169789927518,
+      "recall": 70.7513153279551,
+      "f1": 71.1096821864803,
+      "source": "outputs/a1a2a3a4_multi/ES-Spanish/test_metrics.json"
+    },
+    {
+      "experiment": "a1a2a3a4_multi",
+      "language": "FA-Farsi",
+      "precision": 66.66886855081894,
+      "recall": 64.67295708312642,
+      "f1": 65.65574756946816,
+      "source": "outputs/a1a2a3a4_multi/FA-Farsi/test_metrics.json"
+    },
+    {
+      "experiment": "a1a2a3a4_multi",
+      "language": "FR-French",
+      "precision": 71.31840520453584,
+      "recall": 71.1384063666979,
+      "f1": 71.22829206840929,
+      "source": "outputs/a1a2a3a4_multi/FR-French/test_metrics.json"
+    },
+    {
+      "experiment": "a1a2a3a4_multi",
+      "language": "HI-Hindi",
+      "precision": 76.76428847890595,
+      "recall": 76.94297167981378,
+      "f1": 76.85352622061484,
+      "source": "outputs/a1a2a3a4_multi/HI-Hindi/test_metrics.json"
+    },
+    {
+      "experiment": "a1a2a3a4_multi",
+      "language": "IT-Italian",
+      "precision": 76.41676587376813,
+      "recall": 76.11184677585834,
+      "f1": 76.26400154378018,
+      "source": "outputs/a1a2a3a4_multi/IT-Italian/test_metrics.json"
+    },
+    {
+      "experiment": "a1a2a3a4_multi",
+      "language": "PT-Portuguese",
+      "precision": 73.33092307829081,
+      "recall": 72.61946336495937,
+      "f1": 72.97345915659096,
+      "source": "outputs/a1a2a3a4_multi/PT-Portuguese/test_metrics.json"
+    },
+    {
+      "experiment": "a1a2a3a4_multi",
+      "language": "SV-Swedish",
+      "precision": 76.5586671276403,
+      "recall": 77.25544704686855,
+      "f1": 76.9054788762481,
+      "source": "outputs/a1a2a3a4_multi/SV-Swedish/test_metrics.json"
+    },
+    {
+      "experiment": "a1a2a3a4_multi",
+      "language": "UK-Ukrainian",
+      "precision": 73.4372407060929,
+      "recall": 71.5629696804429,
+      "f1": 72.48799179057617,
+      "source": "outputs/a1a2a3a4_multi/UK-Ukrainian/test_metrics.json"
+    },
+    {
+      "experiment": "a1a2a3a4_multi",
+      "language": "ZH-Chinese",
+      "precision": 61.72184493491793,
+      "recall": 62.32365441622915,
+      "f1": 62.021289829574734,
+      "source": "outputs/a1a2a3a4_multi/ZH-Chinese/test_metrics.json"
+    },
+    {
+      "experiment": "a2_en_kfold",
+      "language": "POOLED",
+      "precision": 63.46746495249042,
+      "recall": 62.850941623324196,
+      "f1": 63.157698752560044,
+      "source": "outputs/a2_en_kfold/pooled_test_metrics.json"
+    },
+    {
+      "experiment": "a2_en_kfold",
+      "language": "EN-English",
+      "precision": 63.46746495249042,
+      "recall": 62.850941623324196,
+      "f1": 63.157698752560044,
+      "source": "outputs/a2_en_kfold/EN-English/test_metrics.json"
+    },
+    {
+      "experiment": "a2_multi_kfold",
+      "language": "POOLED",
+      "precision": 71.06291547909984,
+      "recall": 70.81578703196038,
+      "f1": 70.93913602777462,
+      "source": "outputs/a2_multi_kfold/pooled_test_metrics_rescored.json"
+    },
+    {
+      "experiment": "a2_multi_kfold",
+      "language": "BN-Bangla",
+      "precision": 73.72341273002469,
+      "recall": 74.01823562345037,
+      "f1": 73.87053001277138,
+      "source": "outputs/a2_multi_kfold/BN-Bangla/test_metrics.json"
+    },
+    {
+      "experiment": "a2_multi_kfold",
+      "language": "DE-German",
+      "precision": 70.80174276990634,
+      "recall": 71.46864286456349,
+      "f1": 71.13362975218006,
+      "source": "outputs/a2_multi_kfold/DE-German/test_metrics.json"
+    },
+    {
+      "experiment": "a2_multi_kfold",
+      "language": "EN-English",
+      "precision": 67.94131068880948,
+      "recall": 67.38635010124271,
+      "f1": 67.66269248555528,
+      "source": "outputs/a2_multi_kfold/EN-English/test_metrics.json"
+    },
+    {
+      "experiment": "a2_multi_kfold",
+      "language": "ES-Spanish",
+      "precision": 70.4490514552279,
+      "recall": 69.8368291827429,
+      "f1": 70.14160441793382,
+      "source": "outputs/a2_multi_kfold/ES-Spanish/test_metrics.json"
+    },
+    {
+      "experiment": "a2_multi_kfold",
+      "language": "FA-Farsi",
+      "precision": 65.64047321465674,
+      "recall": 65.83217922084583,
+      "f1": 65.73618645030868,
+      "source": "outputs/a2_multi_kfold/FA-Farsi/test_metrics.json"
+    },
+    {
+      "experiment": "a2_multi_kfold",
+      "language": "FR-French",
+      "precision": 70.04110661620774,
+      "recall": 70.09018149308007,
+      "f1": 70.06563546147542,
+      "source": "outputs/a2_multi_kfold/FR-French/test_metrics.json"
+    },
+    {
+      "experiment": "a2_multi_kfold",
+      "language": "HI-Hindi",
+      "precision": 76.878612716763,
+      "recall": 77.39557739557739,
+      "f1": 77.13622889547622,
+      "source": "outputs/a2_multi_kfold/HI-Hindi/test_metrics.json"
+    },
+    {
+      "experiment": "a2_multi_kfold",
+      "language": "IT-Italian",
+      "precision": 75.39470525052127,
+      "recall": 75.10107697962349,
+      "f1": 75.24760466996344,
+      "source": "outputs/a2_multi_kfold/IT-Italian/test_metrics.json"
+    },
+    {
+      "experiment": "a2_multi_kfold",
+      "language": "PT-Portuguese",
+      "precision": 72.44059950268662,
+      "recall": 71.73054969435339,
+      "f1": 72.08382608387916,
+      "source": "outputs/a2_multi_kfold/PT-Portuguese/test_metrics.json"
+    },
+    {
+      "experiment": "a2_multi_kfold",
+      "language": "SV-Swedish",
+      "precision": 75.29637901264826,
+      "recall": 75.70792919462065,
+      "f1": 75.50159328005832,
+      "source": "outputs/a2_multi_kfold/SV-Swedish/test_metrics.json"
+    },
+    {
+      "experiment": "a2_multi_kfold",
+      "language": "UK-Ukrainian",
+      "precision": 72.42388739989407,
+      "recall": 71.56023532769858,
+      "f1": 71.98947116535057,
+      "source": "outputs/a2_multi_kfold/UK-Ukrainian/test_metrics.json"
+    },
+    {
+      "experiment": "a2_multi_kfold",
+      "language": "ZH-Chinese",
+      "precision": 50.0,
+      "recall": 50.28571428571429,
+      "f1": 50.142450142450144,
+      "source": "outputs/a2_multi_kfold/ZH-Chinese/test_metrics.json"
+    },
+    {
+      "experiment": "a2_multi_kfold",
+      "language": "ZH-Chinese_rescored",
+      "precision": 41.75164758931668,
+      "recall": 42.99082110075359,
+      "f1": 42.36217424202432,
+      "source": "outputs/a2_multi_kfold/ZH-Chinese_rescored/test_metrics.json"
+    },
+    {
+      "experiment": "a2_zh_fixed",
+      "language": "POOLED",
+      "precision": 54.198746642793196,
+      "recall": 54.05550198221365,
+      "f1": 54.12702954009012,
+      "source": "outputs/a2_zh_fixed/pooled_test_metrics.json"
+    },
+    {
+      "experiment": "a2_zh_fixed",
+      "language": "ZH-Chinese",
+      "precision": 54.198746642793196,
+      "recall": 54.05550198221365,
+      "f1": 54.12702954009012,
+      "source": "outputs/a2_zh_fixed/ZH-Chinese/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_en_a5_ensemble",
+      "language": "POOLED",
+      "precision": 71.5550593445195,
+      "recall": 70.739137915062,
+      "f1": 71.14475936441005,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_en_a5_ensemble/pooled_test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_en_a5_ensemble",
+      "language": "EN-English",
+      "precision": 71.5550593445195,
+      "recall": 70.739137915062,
+      "f1": 71.14475936441005,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_en_a5_ensemble/EN-English/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_en_seed1",
+      "language": "POOLED",
+      "precision": 68.70967912097187,
+      "recall": 68.95356069930256,
+      "f1": 68.83140388215352,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_en_seed1/pooled_test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_en_seed1",
+      "language": "EN-English",
+      "precision": 68.70967912097187,
+      "recall": 68.95356069930256,
+      "f1": 68.83140388215352,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_en_seed1/EN-English/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_en_seed2",
+      "language": "POOLED",
+      "precision": 66.96003200349129,
+      "recall": 68.22778946811185,
+      "f1": 67.58796638012069,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_en_seed2/pooled_test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_en_seed2",
+      "language": "EN-English",
+      "precision": 66.96003200349129,
+      "recall": 68.22778946811185,
+      "f1": 67.58796638012069,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_en_seed2/EN-English/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_en_seed3",
+      "language": "POOLED",
+      "precision": 69.9518358191974,
+      "recall": 68.35007477402364,
+      "f1": 69.14167979768635,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_en_seed3/pooled_test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_en_seed3",
+      "language": "EN-English",
+      "precision": 69.9518358191974,
+      "recall": 68.35007477402364,
+      "f1": 69.14167979768635,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_en_seed3/EN-English/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_a5_ensemble",
+      "language": "POOLED",
+      "precision": 78.04024007065962,
+      "recall": 77.11565918420776,
+      "f1": 77.57519481817508,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_a5_ensemble/pooled_test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_a5_ensemble",
+      "language": "BN-Bangla",
+      "precision": 82.46324571706289,
+      "recall": 81.40167113101188,
+      "f1": 81.92901979719943,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_a5_ensemble/BN-Bangla/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_a5_ensemble",
+      "language": "DE-German",
+      "precision": 77.4817732628451,
+      "recall": 77.65349586175849,
+      "f1": 77.56753952056452,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_a5_ensemble/DE-German/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_a5_ensemble",
+      "language": "EN-English",
+      "precision": 75.26465251607777,
+      "recall": 74.22056351821706,
+      "f1": 74.73896176414537,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_a5_ensemble/EN-English/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_a5_ensemble",
+      "language": "ES-Spanish",
+      "precision": 77.42504809520297,
+      "recall": 76.56709926341635,
+      "f1": 76.99368369965619,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_a5_ensemble/ES-Spanish/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_a5_ensemble",
+      "language": "FA-Farsi",
+      "precision": 71.72594704684317,
+      "recall": 70.52176281178411,
+      "f1": 71.11875797670399,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_a5_ensemble/FA-Farsi/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_a5_ensemble",
+      "language": "FR-French",
+      "precision": 77.39927689890315,
+      "recall": 76.44859202856877,
+      "f1": 76.9209971408826,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_a5_ensemble/FR-French/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_a5_ensemble",
+      "language": "HI-Hindi",
+      "precision": 83.98020317791092,
+      "recall": 83.382904435536,
+      "f1": 83.68048796314321,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_a5_ensemble/HI-Hindi/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_a5_ensemble",
+      "language": "IT-Italian",
+      "precision": 81.73475083730844,
+      "recall": 81.0964649490713,
+      "f1": 81.41435687730463,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_a5_ensemble/IT-Italian/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_a5_ensemble",
+      "language": "PT-Portuguese",
+      "precision": 79.39379510453092,
+      "recall": 78.29219405258354,
+      "f1": 78.83914666256882,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_a5_ensemble/PT-Portuguese/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_a5_ensemble",
+      "language": "SV-Swedish",
+      "precision": 81.82883808783089,
+      "recall": 81.56850583814885,
+      "f1": 81.69846457626436,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_a5_ensemble/SV-Swedish/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_a5_ensemble",
+      "language": "UK-Ukrainian",
+      "precision": 78.5477971495377,
+      "recall": 77.01332386309588,
+      "f1": 77.77299239337354,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_a5_ensemble/UK-Ukrainian/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_a5_ensemble",
+      "language": "ZH-Chinese",
+      "precision": 70.08211481668228,
+      "recall": 69.49891067538127,
+      "f1": 69.78929436026182,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_a5_ensemble/ZH-Chinese/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed1",
+      "language": "POOLED",
+      "precision": 75.06836657772573,
+      "recall": 74.71846314954212,
+      "f1": 74.89300617480166,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed1/pooled_test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed1",
+      "language": "BN-Bangla",
+      "precision": 78.99007753183625,
+      "recall": 78.61112221644746,
+      "f1": 78.80014427122991,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed1/BN-Bangla/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed1",
+      "language": "DE-German",
+      "precision": 74.23553719008265,
+      "recall": 74.6545693804758,
+      "f1": 74.44446362898631,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed1/DE-German/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed1",
+      "language": "EN-English",
+      "precision": 71.97392626620304,
+      "recall": 71.66130675877767,
+      "f1": 71.81727630711607,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed1/EN-English/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed1",
+      "language": "ES-Spanish",
+      "precision": 74.57800540424425,
+      "recall": 74.0383023500526,
+      "f1": 74.30717390600292,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed1/ES-Spanish/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed1",
+      "language": "FA-Farsi",
+      "precision": 68.2137310520979,
+      "recall": 68.11079249635551,
+      "f1": 68.16222290980971,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed1/FA-Farsi/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed1",
+      "language": "FR-French",
+      "precision": 74.49301874302002,
+      "recall": 74.03973410146234,
+      "f1": 74.26568476682397,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed1/FR-French/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed1",
+      "language": "HI-Hindi",
+      "precision": 80.47019383676451,
+      "recall": 80.70606491659123,
+      "f1": 80.58795678560668,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed1/HI-Hindi/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed1",
+      "language": "IT-Italian",
+      "precision": 79.06881547628072,
+      "recall": 78.77660351138658,
+      "f1": 78.92243901454773,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed1/IT-Italian/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed1",
+      "language": "PT-Portuguese",
+      "precision": 76.50900173845055,
+      "recall": 75.8138593057141,
+      "f1": 76.15984434191712,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed1/PT-Portuguese/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed1",
+      "language": "SV-Swedish",
+      "precision": 79.12915934900622,
+      "recall": 79.46832281626652,
+      "f1": 79.29837842915678,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed1/SV-Swedish/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed1",
+      "language": "UK-Ukrainian",
+      "precision": 75.81643529517524,
+      "recall": 74.8793495976206,
+      "f1": 75.3449788625668,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed1/UK-Ukrainian/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed1",
+      "language": "ZH-Chinese",
+      "precision": 65.34519572953737,
+      "recall": 65.58091360405729,
+      "f1": 65.46284247491042,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed1/ZH-Chinese/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed2",
+      "language": "POOLED",
+      "precision": 75.16641793293977,
+      "recall": 74.8841464895779,
+      "f1": 75.0250167101991,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed2/pooled_test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed2",
+      "language": "BN-Bangla",
+      "precision": 79.40303297761375,
+      "recall": 79.12685403590133,
+      "f1": 79.26470293758385,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed2/BN-Bangla/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed2",
+      "language": "DE-German",
+      "precision": 74.55037511561783,
+      "recall": 75.36101395574333,
+      "f1": 74.9535027898326,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed2/DE-German/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed2",
+      "language": "EN-English",
+      "precision": 72.4896457496103,
+      "recall": 71.7597702518495,
+      "f1": 72.12286148288256,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed2/EN-English/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed2",
+      "language": "ES-Spanish",
+      "precision": 74.21657849905856,
+      "recall": 74.3250789196773,
+      "f1": 74.27078908297126,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed2/ES-Spanish/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed2",
+      "language": "FA-Farsi",
+      "precision": 68.55530466769527,
+      "recall": 68.1902503884786,
+      "f1": 68.37229025584354,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed2/FA-Farsi/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed2",
+      "language": "FR-French",
+      "precision": 74.51072854228501,
+      "recall": 74.20422554665154,
+      "f1": 74.35716119161101,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed2/FR-French/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed2",
+      "language": "HI-Hindi",
+      "precision": 80.90395967081736,
+      "recall": 80.93883357041251,
+      "f1": 80.92139286329943,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed2/HI-Hindi/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed2",
+      "language": "IT-Italian",
+      "precision": 79.05869723536098,
+      "recall": 78.98127495455941,
+      "f1": 79.01996713074033,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed2/IT-Italian/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed2",
+      "language": "PT-Portuguese",
+      "precision": 76.24871858319489,
+      "recall": 75.96118009232494,
+      "f1": 76.10467774443894,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed2/PT-Portuguese/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed2",
+      "language": "SV-Swedish",
+      "precision": 79.46757667873206,
+      "recall": 79.69509274308547,
+      "f1": 79.58117209878455,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed2/SV-Swedish/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed2",
+      "language": "UK-Ukrainian",
+      "precision": 75.91164591479729,
+      "recall": 74.8530316386259,
+      "f1": 75.37862217609963,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed2/UK-Ukrainian/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed2",
+      "language": "ZH-Chinese",
+      "precision": 65.61659351550333,
+      "recall": 66.20950748241009,
+      "f1": 65.9117171250289,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed2/ZH-Chinese/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed3",
+      "language": "POOLED",
+      "precision": 75.82901481853128,
+      "recall": 75.82136562747125,
+      "f1": 75.82519003009003,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed3/pooled_test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed3",
+      "language": "BN-Bangla",
+      "precision": 79.39888535031847,
+      "recall": 79.73853596130013,
+      "f1": 79.56834819380447,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed3/BN-Bangla/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed3",
+      "language": "DE-German",
+      "precision": 75.23401337219269,
+      "recall": 75.98434740450878,
+      "f1": 75.60731883808276,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed3/DE-German/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed3",
+      "language": "EN-English",
+      "precision": 72.7713526897194,
+      "recall": 72.81507656065959,
+      "f1": 72.79320805940964,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed3/EN-English/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed3",
+      "language": "ES-Spanish",
+      "precision": 75.18005586780198,
+      "recall": 75.21823921431077,
+      "f1": 75.19914269403351,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed3/ES-Spanish/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed3",
+      "language": "FA-Farsi",
+      "precision": 69.24874393694097,
+      "recall": 68.9332457587748,
+      "f1": 69.0906346739284,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed3/FA-Farsi/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed3",
+      "language": "FR-French",
+      "precision": 75.04375579120766,
+      "recall": 75.05054031044935,
+      "f1": 75.04714789749256,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed3/FR-French/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed3",
+      "language": "HI-Hindi",
+      "precision": 81.53345883963718,
+      "recall": 82.14147161515582,
+      "f1": 81.8363359172017,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed3/HI-Hindi/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed3",
+      "language": "IT-Italian",
+      "precision": 79.6878412197185,
+      "recall": 79.92155520087005,
+      "f1": 79.80452709810974,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed3/IT-Italian/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed3",
+      "language": "PT-Portuguese",
+      "precision": 77.302710075802,
+      "recall": 77.00416430669723,
+      "f1": 77.15314838501008,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed3/PT-Portuguese/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed3",
+      "language": "SV-Swedish",
+      "precision": 80.1370410268985,
+      "recall": 80.53599661091098,
+      "f1": 80.33602351004537,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed3/SV-Swedish/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed3",
+      "language": "UK-Ukrainian",
+      "precision": 76.43469667506136,
+      "recall": 76.02655894271562,
+      "f1": 76.23008151793775,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed3/UK-Ukrainian/test_metrics.json"
+    },
+    {
+      "experiment": "a5_large_run_a5_large_20261118_235848_multi_seed3",
+      "language": "ZH-Chinese",
+      "precision": 66.86325363271396,
+      "recall": 67.21668631022536,
+      "f1": 67.03950414989492,
+      "source": "outputs/a5_large_run_a5_large_20261118_235848_multi_seed3/ZH-Chinese/test_metrics.json"
+    },
+    {
+      "experiment": "a6_transfer_en",
+      "language": "POOLED",
+      "precision": 68.93243994809185,
+      "recall": 68.89321210677466,
+      "f1": 68.91282044493279,
+      "source": "outputs/a6_transfer_en/pooled_test_metrics.json"
+    },
+    {
+      "experiment": "a6_transfer_en",
+      "language": "EN-English",
+      "precision": 68.93243994809185,
+      "recall": 68.89321210677466,
+      "f1": 68.91282044493279,
+      "source": "outputs/a6_transfer_en/EN-English/test_metrics.json"
+    },
+    {
+      "experiment": "ens_a5_ensemble",
+      "language": "POOLED",
+      "precision": 65.85377004563803,
+      "recall": 64.81385900133667,
+      "f1": 65.3296764864389,
+      "source": "outputs/ens_a5_ensemble/pooled_test_metrics.json"
+    },
+    {
+      "experiment": "ens_a5_ensemble",
+      "language": "EN-English",
+      "precision": 65.85377004563803,
+      "recall": 64.81385900133667,
+      "f1": 65.3296764864389,
+      "source": "outputs/ens_a5_ensemble/EN-English/test_metrics.json"
+    },
+    {
+      "experiment": "ens_seed1",
+      "language": "POOLED",
+      "precision": 64.75759496548534,
+      "recall": 64.08808777014598,
+      "f1": 64.4211019230974,
+      "source": "outputs/ens_seed1/pooled_test_metrics.json"
+    },
+    {
+      "experiment": "ens_seed1",
+      "language": "EN-English",
+      "precision": 64.75759496548534,
+      "recall": 64.08808777014598,
+      "f1": 64.4211019230974,
+      "source": "outputs/ens_seed1/EN-English/test_metrics.json"
+    },
+    {
+      "experiment": "ens_seed2",
+      "language": "POOLED",
+      "precision": 62.46896146234165,
+      "recall": 62.99360781355461,
+      "f1": 62.73018768211729,
+      "source": "outputs/ens_seed2/pooled_test_metrics.json"
+    },
+    {
+      "experiment": "ens_seed2",
+      "language": "EN-English",
+      "precision": 62.46896146234165,
+      "recall": 62.99360781355461,
+      "f1": 62.73018768211729,
+      "source": "outputs/ens_seed2/EN-English/test_metrics.json"
+    },
+    {
+      "experiment": "ens_seed3",
+      "language": "POOLED",
+      "precision": 63.32967584258661,
+      "recall": 62.48249758473287,
+      "f1": 62.90323440222981,
+      "source": "outputs/ens_seed3/pooled_test_metrics.json"
+    },
+    {
+      "experiment": "ens_seed3",
+      "language": "EN-English",
+      "precision": 63.32967584258661,
+      "recall": 62.48249758473287,
+      "f1": 62.90323440222981,
+      "source": "outputs/ens_seed3/EN-English/test_metrics.json"
+    },
+    {
+      "experiment": "multiconer_ner",
+      "language": "POOLED",
+      "precision": 70.7951212675784,
+      "recall": 70.04417547657155,
+      "f1": 70.41764637549423,
+      "source": "outputs/multiconer_ner/pooled_test_metrics.json"
+    },
+    {
+      "experiment": "multiconer_ner",
+      "language": "BN-Bangla",
+      "precision": 71.04569420035149,
+      "recall": 71.11102226842043,
+      "f1": 71.07834322364084,
+      "source": "outputs/multiconer_ner/BN-Bangla/test_metrics.json"
+    },
+    {
+      "experiment": "multiconer_ner",
+      "language": "DE-German",
+      "precision": 70.29771123730856,
+      "recall": 70.7310316168577,
+      "f1": 70.51370572395223,
+      "source": "outputs/multiconer_ner/DE-German/test_metrics.json"
+    },
+    {
+      "experiment": "multiconer_ner",
+      "language": "EN-English",
+      "precision": 67.5762934383624,
+      "recall": 66.7579836158865,
+      "f1": 67.1646461216854,
+      "source": "outputs/multiconer_ner/EN-English/test_metrics.json"
+    },
+    {
+      "experiment": "multiconer_ner",
+      "language": "ES-Spanish",
+      "precision": 69.53521078837232,
+      "recall": 68.81346895826026,
+      "f1": 69.1724572703515,
+      "source": "outputs/multiconer_ner/ES-Spanish/test_metrics.json"
+    },
+    {
+      "experiment": "multiconer_ner",
+      "language": "FA-Farsi",
+      "precision": 65.2468182630886,
+      "recall": 64.3061051215097,
+      "f1": 64.7730463266261,
+      "source": "outputs/multiconer_ner/FA-Farsi/test_metrics.json"
+    },
+    {
+      "experiment": "multiconer_ner",
+      "language": "FR-French",
+      "precision": 69.98100176230302,
+      "recall": 69.00930946240177,
+      "f1": 69.49175902334785,
+      "source": "outputs/multiconer_ner/FR-French/test_metrics.json"
+    },
+    {
+      "experiment": "multiconer_ner",
+      "language": "HI-Hindi",
+      "precision": 74.28940568475451,
+      "recall": 74.35665330402172,
+      "f1": 74.32301428294448,
+      "source": "outputs/multiconer_ner/HI-Hindi/test_metrics.json"
+    },
+    {
+      "experiment": "multiconer_ner",
+      "language": "IT-Italian",
+      "precision": 75.37079950712189,
+      "recall": 74.83875515454834,
+      "f1": 75.10383507654996,
+      "source": "outputs/multiconer_ner/IT-Italian/test_metrics.json"
+    },
+    {
+      "experiment": "multiconer_ner",
+      "language": "PT-Portuguese",
+      "precision": 71.49777140374785,
+      "recall": 70.51852808339179,
+      "f1": 71.00477366109223,
+      "source": "outputs/multiconer_ner/PT-Portuguese/test_metrics.json"
+    },
+    {
+      "experiment": "multiconer_ner",
+      "language": "SV-Swedish",
+      "precision": 74.31086652922791,
+      "recall": 74.25510647664879,
+      "f1": 74.28297603895592,
+      "source": "outputs/multiconer_ner/SV-Swedish/test_metrics.json"
+    },
+    {
+      "experiment": "multiconer_ner",
+      "language": "UK-Ukrainian",
+      "precision": 72.55510630814356,
+      "recall": 71.29598508437601,
+      "f1": 71.92003518451881,
+      "source": "outputs/multiconer_ner/UK-Ukrainian/test_metrics.json"
+    },
+    {
+      "experiment": "multiconer_ner",
+      "language": "ZH-Chinese",
+      "precision": 61.60695052775185,
+      "recall": 61.287903139397834,
+      "f1": 61.44701269403613,
+      "source": "outputs/multiconer_ner/ZH-Chinese/test_metrics.json"
+    }
+  ],
+  "english_final_subsets": {
+    "clean": {
+      "sentences": 175020,
+      "tp": 199187,
+      "gold": 264703,
+      "predicted": 258568,
+      "precision": 77.03466786299929,
+      "recall": 75.249241602853,
+      "f1": 76.13148827280702
+    },
+    "corrupted": {
+      "sentences": 74960,
+      "tp": 81222,
+      "gold": 113102,
+      "predicted": 113996,
+      "precision": 71.24986841643566,
+      "recall": 71.81305370373644,
+      "f1": 71.53035253502892
+    }
+  },
+  "examples": {
+    "correct": [
+      {
+        "index": 0,
+        "tokens": [
+          "the",
+          "species",
+          "was",
+          "described",
+          "by",
+          "dietrich",
+          "brandis",
+          "after",
+          "the",
+          "forester",
+          "t.",
+          "f.",
+          "bourdillon",
+          "."
+        ],
+        "gold": [
+          [
+            5,
+            7,
+            "OtherPER"
+          ],
+          [
+            10,
+            13,
+            "OtherPER"
+          ]
+        ],
+        "predicted": [
+          [
+            5,
+            7,
+            "OtherPER"
+          ],
+          [
+            10,
+            13,
+            "OtherPER"
+          ]
+        ],
+        "metadata": "# id d9b2af7f-1110-468e-a64c-75a3c7d07f6a\tdomain=en"
+      },
+      {
+        "index": 4,
+        "tokens": [
+          "smes",
+          ":",
+          "laura",
+          "j.",
+          "van",
+          "'t",
+          "veer",
+          "et",
+          "al",
+          ".",
+          "(",
+          "nl",
+          ")",
+          "for",
+          "their",
+          "gene",
+          "based",
+          "breast",
+          "cancer",
+          "test"
+        ],
+        "gold": [
+          [
+            2,
+            7,
+            "OtherPER"
+          ]
+        ],
+        "predicted": [
+          [
+            2,
+            7,
+            "OtherPER"
+          ]
+        ],
+        "metadata": "# id ab4b8aab-c368-4b00-b39b-b73eb47a4bf0\tdomain=en"
+      },
+      {
+        "index": 7,
+        "tokens": [
+          "during",
+          "1886",
+          "1887",
+          "the",
+          "architect",
+          "william",
+          "white",
+          "restored",
+          "the",
+          "whole",
+          "church",
+          "to",
+          "the",
+          "state",
+          "it",
+          "exists",
+          "in",
+          "today",
+          "."
+        ],
+        "gold": [
+          [
+            5,
+            7,
+            "OtherPER"
+          ]
+        ],
+        "predicted": [
+          [
+            5,
+            7,
+            "OtherPER"
+          ]
+        ],
+        "metadata": "# id acf01b28-dc2e-42ba-a715-f60c1addf418\tdomain=en"
+      },
+      {
+        "index": 11,
+        "tokens": [
+          "he",
+          "was",
+          "succeeded",
+          "by",
+          "his",
+          "son",
+          "jai",
+          "singh",
+          "."
+        ],
+        "gold": [
+          [
+            6,
+            8,
+            "OtherPER"
+          ]
+        ],
+        "predicted": [
+          [
+            6,
+            8,
+            "OtherPER"
+          ]
+        ],
+        "metadata": "# id 8684710b-2856-4836-a614-18c278b37d88\tdomain=en"
+      },
+      {
+        "index": 16,
+        "tokens": [
+          "it",
+          "was",
+          "described",
+          "by",
+          "edward",
+          "meyrick",
+          "in",
+          "1921",
+          "."
+        ],
+        "gold": [
+          [
+            4,
+            6,
+            "OtherPER"
+          ]
+        ],
+        "predicted": [
+          [
+            4,
+            6,
+            "OtherPER"
+          ]
+        ],
+        "metadata": "# id f4607bf6-2afc-409c-87e4-6b94dbd42fd1\tdomain=en"
+      },
+      {
+        "index": 20,
+        "tokens": [
+          "nanosmilus",
+          "was",
+          "first",
+          "discovered",
+          "in",
+          "1880",
+          "by",
+          "edward",
+          "drinker",
+          "cope",
+          "and",
+          "described",
+          "from",
+          "fragmentary",
+          "material",
+          "."
+        ],
+        "gold": [
+          [
+            7,
+            10,
+            "OtherPER"
+          ]
+        ],
+        "predicted": [
+          [
+            7,
+            10,
+            "OtherPER"
+          ]
+        ],
+        "metadata": "# id 3102d426-a174-40fe-97d5-43c57be43e55\tdomain=en"
+      }
+    ],
+    "wrong_type": [
+      {
+        "index": 1,
+        "tokens": [
+          "by",
+          "this",
+          "time",
+          "she",
+          "was",
+          "competing",
+          "against",
+          "a",
+          "new",
+          "generation",
+          "of",
+          "young",
+          "drivers",
+          "including",
+          "stirling",
+          "moss",
+          "and",
+          "peter",
+          "collins",
+          "."
+        ],
+        "gold": [
+          [
+            14,
+            16,
+            "OtherPER"
+          ],
+          [
+            17,
+            19,
+            "OtherPER"
+          ]
+        ],
+        "predicted": [
+          [
+            14,
+            16,
+            "OtherPER"
+          ],
+          [
+            17,
+            19,
+            "Athlete"
+          ]
+        ],
+        "metadata": "# id 6032c2ff-03f7-44a9-91e1-2ba9ce703152\tdomain=en"
+      },
+      {
+        "index": 2,
+        "tokens": [
+          "their",
+          "son",
+          "was",
+          "the",
+          "opera",
+          "producer",
+          "knut",
+          "hendriksen",
+          "(",
+          "1944",
+          "–",
+          "2020",
+          ")",
+          "."
+        ],
+        "gold": [
+          [
+            6,
+            8,
+            "OtherPER"
+          ]
+        ],
+        "predicted": [
+          [
+            6,
+            8,
+            "Artist"
+          ]
+        ],
+        "metadata": "# id 4dd21f7a-325a-4937-b851-b249db4bfcd4\tdomain=en"
+      },
+      {
+        "index": 3,
+        "tokens": [
+          "he",
+          "is",
+          "the",
+          "younger",
+          "brother",
+          "of",
+          "adam",
+          "mosseri",
+          "."
+        ],
+        "gold": [
+          [
+            6,
+            8,
+            "OtherPER"
+          ]
+        ],
+        "predicted": [
+          [
+            6,
+            8,
+            "Athlete"
+          ]
+        ],
+        "metadata": "# id 6f32f179-4e1a-4d5e-a695-bbdeb115aa7a\tdomain=en"
+      },
+      {
+        "index": 5,
+        "tokens": [
+          "pau",
+          "became",
+          "a",
+          "leading",
+          "political",
+          "and",
+          "intellectual",
+          "centre",
+          "under",
+          "the",
+          "reign",
+          "of",
+          "henry",
+          "d'albret",
+          "."
+        ],
+        "gold": [
+          [
+            12,
+            14,
+            "OtherPER"
+          ]
+        ],
+        "predicted": [
+          [
+            12,
+            14,
+            "Politician"
+          ]
+        ],
+        "metadata": "# id 5b1888f2-a775-4d3f-a6aa-8b72bd5fbc29\tdomain=en"
+      },
+      {
+        "index": 6,
+        "tokens": [
+          ":",
+          "2022",
+          ":",
+          "miguel",
+          "oliveira",
+          "1",
+          "brad",
+          "binder",
+          "1",
+          "(",
+          "season",
+          "still",
+          "in",
+          "progress",
+          ")"
+        ],
+        "gold": [
+          [
+            3,
+            5,
+            "OtherPER"
+          ],
+          [
+            6,
+            8,
+            "OtherPER"
+          ]
+        ],
+        "predicted": [
+          [
+            3,
+            5,
+            "Athlete"
+          ],
+          [
+            6,
+            8,
+            "Athlete"
+          ]
+        ],
+        "metadata": "# id ffb558e7-0ffb-4442-b902-412a6948c6ed\tdomain=en"
+      },
+      {
+        "index": 9,
+        "tokens": [
+          "he",
+          "was",
+          "also",
+          "a",
+          "specialist",
+          "in",
+          "frege",
+          "from",
+          "whom",
+          "he",
+          "translated",
+          "abundantly",
+          "."
+        ],
+        "gold": [
+          [
+            6,
+            7,
+            "OtherPER"
+          ]
+        ],
+        "predicted": [
+          [
+            6,
+            7,
+            "HumanSettlement"
+          ]
+        ],
+        "metadata": "# id 76d7e1db-15f2-4a76-a429-8a1ee61b3e29\tdomain=en"
+      }
+    ],
+    "missed": [
+      {
+        "index": 693,
+        "tokens": [
+          "he",
+          "was",
+          "soon",
+          "sponsored",
+          "by",
+          "la",
+          "niña",
+          "de",
+          "loss",
+          "peines",
+          "."
+        ],
+        "gold": [
+          [
+            5,
+            10,
+            "OtherPER"
+          ]
+        ],
+        "predicted": [],
+        "metadata": "# id d8341d73-6157-4bb5-8871-1dfba66056ab\tdomain=en corrupt=True\tchanged_tokens=[(loss,los)] changed_indexes=[8]"
+      },
+      {
+        "index": 814,
+        "tokens": [
+          "considerable",
+          "losses",
+          "were",
+          "suffered",
+          "in",
+          "terms",
+          "of",
+          "men",
+          "lost",
+          "in",
+          "battle",
+          "and",
+          "losses",
+          "associated",
+          "with",
+          "the",
+          "sea",
+          "evacuation",
+          "."
+        ],
+        "gold": [
+          [
+            16,
+            18,
+            "OtherPER"
+          ]
+        ],
+        "predicted": [],
+        "metadata": "# id 90e32fdb-eec4-4bf7-9b96-907838eb4f24\tdomain=en"
+      },
+      {
+        "index": 1265,
+        "tokens": [
+          "james",
+          "alcock",
+          "professor",
+          "of",
+          "psychology",
+          "author"
+        ],
+        "gold": [
+          [
+            0,
+            2,
+            "OtherPER"
+          ]
+        ],
+        "predicted": [],
+        "metadata": "# id 98862218-b61c-48a3-bd7a-d1190675dadf\tdomain=en"
+      },
+      {
+        "index": 1293,
+        "tokens": [
+          "but",
+          "the",
+          "successor",
+          "saw",
+          "zeiin",
+          "immediately",
+          "raised",
+          "his",
+          "sister",
+          "in",
+          "law",
+          "as",
+          "his",
+          "second",
+          "ranked",
+          "queen",
+          "at",
+          "his",
+          "accession",
+          "."
+        ],
+        "gold": [
+          [
+            3,
+            5,
+            "OtherPER"
+          ]
+        ],
+        "predicted": [],
+        "metadata": "# id 9286d2ce-4369-4e52-b6bd-a1ae72f234a3\tdomain=en corrupt=True\tchanged_tokens=[(zeiin,zein)] changed_indexes=[4]"
+      },
+      {
+        "index": 1578,
+        "tokens": [
+          "paria",
+          "jacobyi",
+          "jacobyi",
+          "(",
+          "lefègre",
+          "1884",
+          ")"
+        ],
+        "gold": [
+          [
+            4,
+            5,
+            "OtherPER"
+          ]
+        ],
+        "predicted": [],
+        "metadata": "# id 896c2294-0a55-4b1a-985f-4f4eabf30a39\tdomain=en corrupt=True\tchanged_tokens=[(lefègre,lefèvre)] changed_indexes=[4]"
+      },
+      {
+        "index": 1596,
+        "tokens": [
+          "emerson",
+          "thus",
+          "began",
+          "his",
+          "work",
+          "on",
+          "the",
+          "iron",
+          "lung",
+          "in",
+          "the",
+          "early",
+          "1930s",
+          "improving",
+          "the",
+          "design",
+          "of",
+          "the",
+          "drinker",
+          "lung",
+          "."
+        ],
+        "gold": [
+          [
+            18,
+            19,
+            "OtherPER"
+          ]
+        ],
+        "predicted": [],
+        "metadata": "# id 17a08ea3-e371-49ad-b55b-303816123751\tdomain=en"
+      }
+    ],
+    "boundary": [
+      {
+        "index": 14,
+        "tokens": [
+          "dr",
+          "william",
+          "stukcley",
+          "cleric",
+          "and",
+          "antiquary"
+        ],
+        "gold": [
+          [
+            1,
+            3,
+            "OtherPER"
+          ]
+        ],
+        "predicted": [
+          [
+            0,
+            3,
+            "Cleric"
+          ]
+        ],
+        "metadata": "# id 85259718-f4d9-47c1-a0af-eb8167ea1ddb\tdomain=en corrupt=True\tchanged_tokens=[(stukcley,stukeley)] changed_indexes=[2]"
+      },
+      {
+        "index": 127,
+        "tokens": [
+          "daviesia",
+          "rhombifolia",
+          "was",
+          "first",
+          "formally",
+          "described",
+          "in",
+          "1844",
+          "by",
+          "carl",
+          "meissner",
+          "in",
+          "lehmann",
+          "'s",
+          "plantae",
+          "preissianae",
+          "."
+        ],
+        "gold": [
+          [
+            9,
+            11,
+            "OtherPER"
+          ],
+          [
+            12,
+            14,
+            "OtherPER"
+          ],
+          [
+            14,
+            16,
+            "WrittenWork"
+          ]
+        ],
+        "predicted": [
+          [
+            9,
+            11,
+            "OtherPER"
+          ],
+          [
+            12,
+            13,
+            "OtherPER"
+          ],
+          [
+            14,
+            16,
+            "WrittenWork"
+          ]
+        ],
+        "metadata": "# id 2efde29d-d473-4c44-b702-78faf0a9e5b2\tdomain=en"
+      },
+      {
+        "index": 135,
+        "tokens": [
+          "usage",
+          "continued",
+          "by",
+          "the",
+          "emperor",
+          "yingzong",
+          "of",
+          "yuan",
+          "upon",
+          "his",
+          "ascension",
+          "to",
+          "the",
+          "throne",
+          "."
+        ],
+        "gold": [
+          [
+            4,
+            8,
+            "OtherPER"
+          ]
+        ],
+        "predicted": [
+          [
+            5,
+            8,
+            "OtherPER"
+          ]
+        ],
+        "metadata": "# id 15f8b9ba-b3e5-483f-b4cd-5f6f4d7e50e3\tdomain=en"
+      },
+      {
+        "index": 188,
+        "tokens": [
+          "based",
+          "on",
+          "a",
+          "true",
+          "story",
+          "of",
+          "a",
+          "hate",
+          "crime",
+          "the",
+          "murder",
+          "of",
+          "allen",
+          "r.",
+          "schindler",
+          "jr",
+          "."
+        ],
+        "gold": [
+          [
+            9,
+            16,
+            "OtherPER"
+          ]
+        ],
+        "predicted": [
+          [
+            12,
+            16,
+            "OtherPER"
+          ]
+        ],
+        "metadata": "# id 3cc2ddd0-925d-468e-b694-200323f0339c\tdomain=en"
+      },
+      {
+        "index": 195,
+        "tokens": [
+          "famous",
+          "regular",
+          "visitors",
+          "included",
+          "harry",
+          "blackstone",
+          "jr.",
+          "cardini",
+          "and",
+          "many",
+          "others",
+          "."
+        ],
+        "gold": [
+          [
+            4,
+            7,
+            "OtherPER"
+          ],
+          [
+            7,
+            8,
+            "OtherPER"
+          ]
+        ],
+        "predicted": [
+          [
+            4,
+            6,
+            "Artist"
+          ],
+          [
+            6,
+            8,
+            "Artist"
+          ]
+        ],
+        "metadata": "# id 8cbc9c4a-c98f-4ae6-a70b-335edf2685c0\tdomain=en"
+      },
+      {
+        "index": 228,
+        "tokens": [
+          "andrea",
+          "appiani",
+          "the",
+          "elder",
+          "(",
+          "1754",
+          "–",
+          "1817",
+          ")",
+          "neoclassical",
+          "painter",
+          "."
+        ],
+        "gold": [
+          [
+            0,
+            2,
+            "OtherPER"
+          ]
+        ],
+        "predicted": [
+          [
+            0,
+            4,
+            "OtherPER"
+          ]
+        ],
+        "metadata": "# id 516951da-5820-4d4b-aa29-f82881cdf9ea\tdomain=en"
+      }
+    ]
+  },
+  "english_type_confusions": [
+    {
+      "gold": "Artist",
+      "predicted": "OtherPER",
+      "count": 3765
+    },
+    {
+      "gold": "OtherPER",
+      "predicted": "Artist",
+      "count": 3518
+    },
+    {
+      "gold": "Politician",
+      "predicted": "OtherPER",
+      "count": 2619
+    },
+    {
+      "gold": "Politician",
+      "predicted": "Artist",
+      "count": 1976
+    },
+    {
+      "gold": "SportsManager",
+      "predicted": "Athlete",
+      "count": 1649
+    },
+    {
+      "gold": "OtherPER",
+      "predicted": "Politician",
+      "count": 1621
+    },
+    {
+      "gold": "Athlete",
+      "predicted": "Artist",
+      "count": 1570
+    },
+    {
+      "gold": "Scientist",
+      "predicted": "OtherPER",
+      "count": 1542
+    },
+    {
+      "gold": "OtherPER",
+      "predicted": "Athlete",
+      "count": 1430
+    },
+    {
+      "gold": "Athlete",
+      "predicted": "OtherPER",
+      "count": 1302
+    },
+    {
+      "gold": "Athlete",
+      "predicted": "SportsManager",
+      "count": 1165
+    },
+    {
+      "gold": "PublicCorp",
+      "predicted": "ORG",
+      "count": 1089
+    },
+    {
+      "gold": "Artist",
+      "predicted": "Politician",
+      "count": 978
+    },
+    {
+      "gold": "ORG",
+      "predicted": "PublicCorp",
+      "count": 833
+    },
+    {
+      "gold": "OtherLOC",
+      "predicted": "Facility",
+      "count": 806
+    }
+  ]
+}

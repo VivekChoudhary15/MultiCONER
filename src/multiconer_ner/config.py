@@ -46,6 +46,8 @@ class DataConfig:
     retrieval_top_k: int = 5
     retrieval_threshold: float = 0.0
     context_max_tokens: int = 64
+    # Training only: remove the entire retrieved prefix before tokenization.
+    context_dropout: float = 0.0
 
     # --- Stage A2: Context filter configuration ---
     retrieval_min_score: float = 0.0          # Minimum BM25 score to accept context
@@ -70,7 +72,7 @@ class DataConfig:
 
     # --- Stage A5: Ensemble ---
     ensemble_model_dirs: List[str] = field(default_factory=list)  # List of model dirs to ensemble
-    ensemble_method: str = "average"  # "average" (average logits) or "vote" (majority vote)
+    ensemble_method: str = "average"
     ensemble_weights: Optional[List[float]] = None  # Optional per-model weights (None = equal)
 
 
@@ -101,6 +103,7 @@ class TrainConfig:
     train_batch_size: int = 16
     val_batch_size: int = 32
     learning_rate: float = 3e-5
+    fusion_lr_multiplier: float = 1.0
     weight_decay: float = 0.01
     num_train_epochs: int = 5
     # Warmup proportion of total steps.
@@ -120,6 +123,8 @@ class TrainConfig:
     language_sampling_temperature: float = 1.0
     # Checkpoint directory to resume from (e.g. models/<exp>/epoch3). None = fresh run.
     resume_from: Optional[str] = None
+    # Weights-only initialization: new optimizer/schedule, epoch count starts at 0.
+    init_from: Optional[str] = None
 
 
 @dataclass

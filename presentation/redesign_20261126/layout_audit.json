@@ -1,0 +1,94 @@
+{
+  "slides": 26,
+  "text_boxes": 448,
+  "text_overlap_issues": [],
+  "bar_geometry": [
+    {
+      "slide": 14,
+      "key": "A0",
+      "value": 70.42,
+      "scale": 100,
+      "width": 3.8378900000000002,
+      "max_width": 5.45,
+      "color": "A5B4FC"
+    },
+    {
+      "slide": 14,
+      "key": "A1",
+      "value": 65.08,
+      "scale": 100,
+      "width": 3.5468599999999997,
+      "max_width": 5.45,
+      "color": "A5B4FC"
+    },
+    {
+      "slide": 14,
+      "key": "A2",
+      "value": 73.94,
+      "scale": 100,
+      "width": 4.02973,
+      "max_width": 5.45,
+      "color": "A5B4FC"
+    },
+    {
+      "slide": 14,
+      "key": "A3",
+      "value": 78.02,
+      "scale": 100,
+      "width": 4.25209,
+      "max_width": 5.45,
+      "color": "A5B4FC"
+    },
+    {
+      "slide": 14,
+      "key": "A4",
+      "value": 84.01,
+      "scale": 100,
+      "width": 4.578545,
+      "max_width": 5.45,
+      "color": "88654D"
+    },
+    {
+      "slide": 16,
+      "key": "A0",
+      "value": 70.42,
+      "scale": 100,
+      "width": 3.90831,
+      "max_width": 5.55,
+      "color": "A5B4FC"
+    },
+    {
+      "slide": 16,
+      "key": "A5",
+      "value": 84.01,
+      "scale": 100,
+      "width": 4.662555,
+      "max_width": 5.55,
+      "color": "88654D"
+    },
+    {
+      "slide": 17,
+      "key": "Clean",
+      "value": 86.14,
+      "scale": 100,
+      "width": 4.927208,
+      "max_width": 5.72,
+      "color": "55765A"
+    },
+    {
+      "slide": 17,
+      "key": "Corrupted",
+      "value": 75.53,
+      "scale": 100,
+      "width": 4.320316,
+      "max_width": 5.72,
+      "color": "B58A3C"
+    }
+  ],
+  "fonts": [
+    "Arial",
+    "Lohit Devanagari"
+  ],
+  "body_font_minimum": 11,
+  "original_backup": "presentation/redesign_20261126/before_redesign.pptx"
+}

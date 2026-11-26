@@ -1,0 +1,106 @@
+{
+  "example": {
+    "index": 0,
+    "tokens": [
+      "the",
+      "species",
+      "was",
+      "described",
+      "by",
+      "dietrich",
+      "brandis",
+      "after",
+      "the",
+      "forester",
+      "t.",
+      "f.",
+      "bourdillon",
+      "."
+    ],
+    "gold": [
+      [
+        5,
+        7,
+        "OtherPER"
+      ],
+      [
+        10,
+        13,
+        "OtherPER"
+      ]
+    ],
+    "predicted": [
+      [
+        5,
+        7,
+        "OtherPER"
+      ],
+      [
+        10,
+        13,
+        "OtherPER"
+      ]
+    ],
+    "metadata": "# id d9b2af7f-1110-468e-a64c-75a3c7d07f6a\tdomain=en"
+  },
+  "gold_tags": [
+    "O",
+    "O",
+    "O",
+    "O",
+    "O",
+    "B-OtherPER",
+    "I-OtherPER",
+    "O",
+    "O",
+    "O",
+    "B-OtherPER",
+    "I-OtherPER",
+    "I-OtherPER",
+    "O"
+  ],
+  "noisy_tokens": [
+    "the",
+    "species",
+    "was",
+    "described",
+    "by",
+    "dietrich",
+    "brandis",
+    "after",
+    "the",
+    "forester",
+    "t.",
+    "f",
+    "bourdikllon",
+    "."
+  ],
+  "retrieved": [
+    {
+      "title": "booker t",
+      "description": "Booker T or Booker T. may refer to\n\nBooker T. Washington (1856\u20131915), African American political leader at the turn of the 20th century\nList of things named after Booker T. Washington, some nicknamed \"Booker T.\"\nBooker T. Jones (born 1944), American musician and frontman of Booker T. and the M.G.'s\nBooker T. & the M.G.'s, American band\nBooker T (wrestler) (Booker T. Huffman Jr., born 1965), American professional wrestler\nBooker T. Bradshaw (1940\u20132003), American record producer, film and TV actor",
+      "score": 22.43999481201172
+    },
+    {
+      "title": "formally described",
+      "description": "A species description is a formal scientific description of a newly encountered species, typically articulated through a scientific publication. Its purpose is to provide a clear description of a new species of organism and explain how it differs from species that have been previously described or related species. For a species to be considered valid, a species description must follow established guidelines and naming conventions dictated by relevant nomenclature codes. These include the Interna",
+      "score": 20.882125854492188
+    },
+    {
+      "title": "if i can dream",
+      "description": "\"If I Can Dream\" is a song made famous by Elvis Presley, written by Walter Earl Brown of The Skylarks for the singer and notable for its similarities with Martin Luther King Jr.'s 1963 \"I Have a Dream\" speech. The song was published by Elvis Presley's music publishing company Gladys Music. It was recorded by Presley in June 1968, just two months after King's assassination, and also a short time after Robert F. Kennedy's assassination. The recording was first released to the public as the finale ",
+      "score": 18.702009201049805
+    },
+    {
+      "title": "john f. kennedy center for the performing arts",
+      "description": "The John F. Kennedy Center for the Performing Arts, commonly known as the Kennedy Center, is a cultural center located on the eastern bank of the Potomac River in Washington, D.C. It is considered the national cultural center of the United States, serving as a \"living memorial\" to John F. Kennedy. The center opened on September 8, 1971, and hosts many genres of performance art, spanning theater, ballet, modern dance, classical music, jazz, pop, psychedelic, and folk music. The Kennedy Center is ",
+      "score": 18.46902084350586
+    },
+    {
+      "title": "joseph f. timilty",
+      "description": "Joseph Timilty may refer to:\n\nJoseph F. Timilty (police commissioner) (1894\u20131980), Boston police commissioner, 1936\u20131943\nJoseph F. Timilty (state senator) (1938\u20132017), member of the Boston City Council from 1967 to 1971 and the Massachusetts Senate from 1972 to 1985",
+      "score": 18.212825775146484
+    }
+  ],
+  "noise_seed": 1
+}

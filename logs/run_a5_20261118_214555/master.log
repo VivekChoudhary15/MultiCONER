@@ -1,0 +1,38 @@
+GPU: NVIDIA RTX A5000
+0, NVIDIA RTX A5000, 24090 MiB
+[2026-11-18 21:45:56 IST] git=a43e968 run_dir=logs/run_a5_20261118_214555 epochs=5
+[2026-11-18 21:45:56 IST] START 1_seed1 -> logs/run_a5_20261118_214555/1_seed1.log
+[2026-11-18 22:10:35 IST] DONE 1_seed1 (24 min)
+eval:   0%|          | 0/7 [00:00<?, ?it/s]                                           2026-11-18 22:00:58,939 | INFO | multiconer_ner | [A4] dev gates on words with context: mean=0.0000 fraction_below_0.01=1.0000 words=13323
+                                           [A2026-11-18 22:02:04,894 | INFO | multiconer_ner | [A4] dev gates on words with context: mean=0.0000 fraction_below_0.01=1.0000 words=13323
+                                           [A2026-11-18 22:03:38,365 | INFO | multiconer_ner | [A4] dev gates on words with context: mean=0.0000 fraction_below_0.01=1.0000 words=13323
+eval:   0%|          | 0/7 [00:00<?, ?it/s]                                           2026-11-18 22:04:29,055 | INFO | multiconer_ner | [A4] dev gates on words with context: mean=0.0000 fraction_below_0.01=1.0000 words=13323
+2026-11-18 22:04:33,936 | INFO | multiconer_ner | Training complete. Best dev F1: 0.6487
+2026-11-18 22:10:34,179 | INFO | multiconer_ner | POOLED test -> precision=0.6476 recall=0.6409 f1=0.6442
+[2026-11-18 22:10:35 IST] START 2_seed2 -> logs/run_a5_20261118_214555/2_seed2.log
+[2026-11-18 22:34:32 IST] DONE 2_seed2 (23 min)
+eval:   0%|          | 0/7 [00:00<?, ?it/s]                                           2026-11-18 22:25:22,349 | INFO | multiconer_ner | [A4] dev gates on words with context: mean=0.2348 fraction_below_0.01=0.1320 words=13323
+                                           [A2026-11-18 22:26:19,516 | INFO | multiconer_ner | [A4] dev gates on words with context: mean=0.3277 fraction_below_0.01=0.1209 words=13323
+                                           [A2026-11-18 22:27:44,731 | INFO | multiconer_ner | [A4] dev gates on words with context: mean=0.3028 fraction_below_0.01=0.1278 words=13323
+eval:   0%|          | 0/7 [00:00<?, ?it/s]                                           2026-11-18 22:28:26,919 | INFO | multiconer_ner | [A4] dev gates on words with context: mean=0.3077 fraction_below_0.01=0.1235 words=13323
+2026-11-18 22:28:31,655 | INFO | multiconer_ner | Training complete. Best dev F1: 0.6406
+2026-11-18 22:34:30,999 | INFO | multiconer_ner | POOLED test -> precision=0.6247 recall=0.6299 f1=0.6273
+[2026-11-18 22:34:32 IST] START 3_seed3 -> logs/run_a5_20261118_214555/3_seed3.log
+[2026-11-18 22:58:55 IST] DONE 3_seed3 (24 min)
+eval:   0%|          | 0/7 [00:00<?, ?it/s]                                           2026-11-18 22:49:34,200 | INFO | multiconer_ner | [A4] dev gates on words with context: mean=0.3840 fraction_below_0.01=0.0555 words=13323
+                                           [A2026-11-18 22:50:31,430 | INFO | multiconer_ner | [A4] dev gates on words with context: mean=0.4882 fraction_below_0.01=0.0624 words=13323
+                                           [A2026-11-18 22:52:05,919 | INFO | multiconer_ner | [A4] dev gates on words with context: mean=0.4370 fraction_below_0.01=0.0570 words=13323
+eval:   0%|          | 0/7 [00:00<?, ?it/s]                                           2026-11-18 22:52:49,079 | INFO | multiconer_ner | [A4] dev gates on words with context: mean=0.4441 fraction_below_0.01=0.0559 words=13323
+2026-11-18 22:52:53,961 | INFO | multiconer_ner | Training complete. Best dev F1: 0.6375
+2026-11-18 22:58:53,859 | INFO | multiconer_ner | POOLED test -> precision=0.6333 recall=0.6248 f1=0.6290
+[2026-11-18 22:58:55 IST] START 4_ensemble -> logs/run_a5_20261118_214555/4_ensemble.log
+[2026-11-18 23:11:47 IST] DONE 4_ensemble (12 min)
+2026-11-18 22:59:07,461 | INFO | multiconer_ner | POOLED dev [ensemble] -> precision=0.6627 recall=0.6443 f1=0.6534
+2026-11-18 23:11:46,210 | INFO | multiconer_ner | POOLED test [ensemble] -> precision=0.6585 recall=0.6481 f1=0.6533
+[2026-11-18 23:11:47 IST] ALL FINISHED. Ensemble dev/test metrics: outputs/ens_a5_ensemble/
+ens_seed1: dev_f1=0.648712 test_f1=0.644211
+ens_seed2: dev_f1=0.640643 test_f1=0.627302
+ens_seed3: dev_f1=0.637500 test_f1=0.629032
+ensemble: dev_f1=0.653365
+ensemble: test_f1=0.653297
+[2026-11-18 23:11:47 IST] RUN EXIT status=0

@@ -1,0 +1,1130 @@
+diff --git a/.gitignore b/.gitignore
+index f7516b1..c2b5a2b 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -10,3 +10,4 @@ kb_index/entries.json
+ __pycache__/
+ *.pyc
+ *.pyo
++logs/.training.lock
+diff --git a/README.md b/README.md
+index 2d97f9c..13d2fa9 100644
+--- a/README.md
++++ b/README.md
+@@ -15,7 +15,7 @@ HuggingFace Transformers (XLM-RoBERTa / mDeBERTa) with PyTorch.
+ | **A4** | Gated fusion | ✅ Done | Learnable per-token gate `z = g*k_context + (1-g)*h_sentence` (inspired by DAMO-NLP U-RaNER infusion + PAI entity-aware attention); flag-gated (`--use-gated-fusion`) |
+ | **A5** | Ensemble | ✅ Done | Logits averaging across multiple trained models (different seeds/backbones/configs); flag-gated (`--ensemble-model-dirs`) |
+ 
+-All five stages (A0–A5) are now implemented.
++All six stages (A0–A5) are now implemented.
+ 
+ ## Repository layout
+ 
+@@ -189,6 +189,7 @@ python -m src.multiconer_ner.main \
+     --coarse-head \
+     --epochs 5 \
+     --batch-size 16
++```
+ 
+ ### 7. Stage A4: Gated fusion
+ 
+@@ -249,10 +250,11 @@ python -m src.multiconer_ner.main --language EN-English \
+ | `--noise-types` | typo,swap,drop | **Stage A3:** Comma-separated: typo,swap,drop. |
+ | `--coarse-head` | off | **Stage A3:** Auxiliary coarse head (13 tags). |
+ | `--noise-lambda-coarse` | 0.5 | **Stage A3:** Weight for coarse head loss. |
+-| `--noise-lambda-context` | 0.3 | **Stage A3:** Weight for no-context loss. |
++| `--noise-lambda-context` | 0.3 | **Stage A3:** Weight for extra sentence-token CE; retrieved context remains in the input. |
+ | `--noise-lambda-kl` | 1.0 | **Stage A3:** Weight for KL divergence (clean vs noisy). |
+ | `--use-gated-fusion` | off | **Stage A4:** Enable gated fusion to trust/ignore context per token. |
+ | `--gated-fusion-hidden` | 256 | **Stage A4:** Hidden size for gated fusion MLP. |
++| `--fusion-lr-multiplier` | 1.0 | **Stage A4:** LR multiplier for fusion parameters only. |
+ | `--ensemble-model-dirs` | None | **Stage A5:** Comma-separated list of model directories to ensemble (e.g. `models/exp1/best_model,models/exp2/best_model`). |
+ | `--ensemble-method` | average | **Stage A5:** Ensemble aggregation method — currently `average` (average logits across models). |
+ 
+@@ -285,44 +287,138 @@ python -m src.multiconer_ner.main --language EN-English \
+     --noise-training --noise-rate 0.3 --coarse-head \
+     --use-gated-fusion \
+     --epochs 5 --batch-size 16 --amp
++```
+ 
+ ### 8. Stage A5: Ensemble inference
+ 
+-A5 does **not** require retraining. Instead, you train multiple models independently (different seeds, backbones, or configurations) and then combine their predictions at inference time by averaging logits.
++Run the complete English sequence in the background:
+ 
+ ```bash
+-# Step 1: Train multiple models with different seeds/configs
+-python -m src.multiconer_ner.main --language EN-English \
+-    --use-retrieval --kb-index-dir ./kb_index --retrieval-min-score 1.0 \
+-    --max-context-entries 3 --skip-low-confidence \
+-    --noise-training --noise-rate 0.3 --coarse-head \
+-    --use-gated-fusion \
+-    --epochs 5 --batch-size 16 --amp \
+-    --experiment-name ens_seed1
+-
+-python -m src.multiconer_ner.main --language EN-English \
+-    --use-retrieval --kb-index-dir ./kb_index --retrieval-min-score 1.0 \
+-    --max-context-entries 3 --skip-low-confidence \
+-    --noise-training --noise-rate 0.3 --coarse-head \
+-    --use-gated-fusion \
+-    --epochs 5 --batch-size 16 --amp \
+-    --experiment-name ens_seed2
++RUNNER=run_a5.sh ./start_all_bg.sh
++# Follow orchestration and each member's detailed output:
++tail -f logs/run_a5_latest/master.log
++tail -f logs/run_a5_latest/1_seed1.log
++# Stop the runner and its current Python process:
++kill -- -$(cat logs/run_a5.pid)
++```
+ 
+-python -m src.multiconer_ner.main --language EN-English \
+-    --use-retrieval --kb-index-dir ./kb_index --retrieval-min-score 1.0 \
+-    --max-context-entries 3 --skip-low-confidence \
+-    --noise-training --noise-rate 0.3 --coarse-head \
+-    --use-gated-fusion \
+-    --epochs 5 --batch-size 16 --amp \
+-    --experiment-name ens_seed3
++`run_a5.sh` trains three members sequentially, then evaluates the ensemble on dev
++and test. Each member trains for five epochs with batch size 16 and bf16 AMP.
++It uses five-fold training retrieval, score threshold 1.0, at most three context
++entries, and typo/swap/drop/insert corruption. Checkpoints are selected by dev F1.
++
++| Experiment | Seed | Backbone LR | Noise rate | Fusion LR multiplier |
++|---|---:|---:|---:|---:|
++| ens_seed1 | 42 | 3e-5 | 0.3 | 1 |
++| ens_seed2 | 123 | 3e-5 | 0.3 | 5 |
++| ens_seed3 | 2026 | 2e-5 | 0.2 | 5 |
++
++The first member matches the A4 training settings; the others test whether faster
++fusion learning and milder corruption help. Dev logs and TensorBoard report the
++mean gate value and fraction below 0.01 on sentence words with context. Gains
++are experimental: A4 previously scored 0.6435 English test F1 versus A3's 0.6409,
++and 0.7201 pooled multilingual F1 versus A3's 0.7202. Closing the fusion gate does
++not remove context already attended to inside the transformer backbone.
++
++The launcher uses `setsid` and `nohup`, redirects stdin, and writes a master log,
++per-step logs, and a PID file. It survives terminal/SSH disconnection while the
++host remains running. Offline Hugging Face mode uses the cached backbone and
++tokenizer. A failed step stops the sequence. Existing experiment directories are
++protected; set `EXPERIMENT_PREFIX=ens_v2` for another complete run. `EPOCHS` and
++`GPU` can also be set through the environment. Completed runs are not automatically
++resumed after a host reboot or process termination.
++
++To run only ensemble inference after training:
+ 
+-# Step 2: Run ensemble inference across the three models
+-python -m src.multiconer_ner.main --language EN-English \
++```bash
++.venv/bin/python -m src.multiconer_ner.main --language EN-English \
+     --ensemble-model-dirs models/ens_seed1/best_model,models/ens_seed2/best_model,models/ens_seed3/best_model \
+-    --epochs 1 \
+-    --batch-size 32
++    --eval-batch-size 32 --amp --experiment-name ens_a5
++```
++
++This path never trains or overwrites model checkpoints. It restores saved
++retrieval and tokenization settings, averages emissions **and** CRF start,
++transition and end scores, and writes `outputs/ens_a5_ensemble/`. Equal weights
++are the default; `--ensemble-weights 1,1,1` specifies explicit weights. Members
++must share label IDs, tokenizer behavior, input/retrieval settings, and CRF mode.
++Incompatible members fail with an error rather than averaging misaligned tokens.
++`--epochs` and the training `--batch-size` have no effect on inference; use
++`--eval-batch-size` to control its batch size.
++
++Offline regression checks:
++
++```bash
++PYTHONDONTWRITEBYTECODE=1 HF_HUB_OFFLINE=1 .venv/bin/python -m unittest discover -s tests -v
++bash -n run_a5.sh start_all_bg.sh
++```
++
++### Completed results and the next experiment (18 November 2026)
++
++The English A5 run completed at 23:11 IST with exit status 0. All three
++members and the ensemble used only EN-English. Its file named
++`pooled_test_metrics.json` therefore contains English only. A5 does not require
++English-only training; `run_a5.sh` simply did not include a multilingual step.
++
++Reproduce the comparison from saved metric files:
++
++```bash
++PYTHONDONTWRITEBYTECODE=1 .venv/bin/python scripts/results_table.py
+ ```
+ 
++| Stage | EN-only training: EN F1 | Pooled training: EN F1 | Pooled training: 12-language F1 |
++|---|---:|---:|---:|
++| A0 baseline | 62.81 | 67.16 | 70.42 |
++| A1 retrieval | 58.13 | 61.23 | 65.08 |
++| A2 filtered + K-fold | 63.16 | 67.66 | 70.94 |
++| A3 noise training | 64.09 | 68.77 | 72.02 |
++| A4 gated fusion | 64.35 | 68.72 | 72.01 |
++| A5 ensemble | 65.33 | pending | pending |
++
++These are strict span micro F1 percentages. A1/A2 use the corrected pooled
++files (`pooled_test_metrics_rescored.json`), not the older Chinese evaluation.
++The separate English XLM-R-large baseline scored 68.14; it is not part of the
++base-backbone ablation table.
++
++The A5 members scored 64.42 / 62.73 / 62.90 on English test. Their best dev
++scores were 64.87 / 64.06 / 63.75, versus ensemble dev 65.34 and test 65.33.
++The increased fusion LR opened the gates, but did not improve dev F1. A closed
++post-backbone gate cannot undo retrieved context already seen by self-attention.
++The existing `noise_lambda_context` term is token CE on context-conditioned
++logits, not a forward pass without context.
++
++`run_a6.sh` tests weights-only transfer from the existing pooled A3 checkpoint,
++with a fresh optimizer, LR 1e-5, two epochs, milder corruption (0.2), KL weight
++0.5, and actual input context dropout (0.3). The whole retrieved prefix is
++removed before encoding for 30% of training examples; both clean/noisy views
++share that decision. Dev/test retain ordinary retrieval. The starting weights
++are evaluated and saved at step 0, so adaptation must improve dev F1 to replace
++them. The historical A3 checkpoint did not save its auxiliary coarse head;
++transfer therefore keeps its saved backbone, fine classifier and CRF, and uses
++no coarse head or fusion module. Starting-checkpoint retention protects only
++the selected dev score, not an unseen test score.
++
++```bash
++RUNNER=run_a6.sh ./start_all_bg.sh
++tail -f logs/run_a6_latest/master.log
++```
++
++Steps run sequentially: English adaptation (`a6_transfer_en`), explicit
++12-language pooled adaptation (`a6_transfer_multi`), then pooled A5 inference
++from the existing multilingual A2/A3/A4 checkpoints (`ens_a5_multi_ensemble`).
++This pooled ensemble uses fixed equal weights and different members from the
++English ensemble, so report its composition alongside its score. It needs no
++new seed training. New experiment directories protect all earlier results.
++The experiment is a hypothesis; improvement is not guaranteed.
++Multilingual initialization followed by language-specific NER fine-tuning is
++also supported by [Mueller et al., ACL 2020](https://arxiv.org/abs/2005.00847).
++Input context dropout is an additional experiment here, not a claim from that paper.
++
++Validation: offline regression tests cover context removal in both views,
++unchanged dev encoding, exact transfer of saved weights, incompatible labels,
++retention of the starting checkpoint, and the explicit pooled runner step.
++`scripts/smoke_adaptation.py` checks two epochs on tiny EN/ZH splits, saving,
++reloading, final scoring, and identical-member ensemble parity on the GPU.
++
+ ## How A1/A2 work (data layer only)
+ 
+ No changes to `model.py` or `trainer.py` were needed for A1/A2. Retrieval and context filtering are handled
+@@ -362,25 +458,25 @@ This directly addresses the finding that **unfiltered retrieval hurts performanc
+ | **Dual forward pass** | Each training batch is passed through the model twice: once clean, once noisy. Loss is computed on both. |
+ | **KL divergence** (`--noise-lambda-kl`) | KL divergence between clean and noisy prediction distributions forces the model to produce similar outputs regardless of noise. |
+ | **Coarse head** (`--coarse-head`) | Auxiliary 13-way classification head (PER, LOC, ORG, PROD, EVT, MISC) provides regularization for fine-grained decisions. |
+-| **No-context loss** (`--noise-lambda-context`) | Forces the model to predict entities correctly even without relying on retrieved context. |
++| **Auxiliary sentence-token CE** (`--noise-lambda-context`) | Adds token-level CE alongside CRF loss on the same context-conditioned logits. Use `--context-dropout` for actual training inputs without retrieved context. |
+ 
+ **Stage A4 — Gated fusion (model):**
+ 
+ | A4 component | How it works |
+ |--------------|--------------|
+-| **Gated fusion** (`--use-gated-fusion`) | Learns per-token gate `g = sigmoid(MLP([sentence_hidden; context_pooled]))` to mix sentence representation `h` with retrieved context `k`: `z = g*k + (1-g)*h`. Inspired by DAMO-NLP U-RaNER infusion (post-infusion performed best) and PAI's entity-aware attention. |
+-| **Context pooling** | Context tokens are mean-pooled into a single vector; the gate is computed per sentence token using `[h_t; k_pooled]` as input. |
++| **Gated fusion** (`--use-gated-fusion`) | Learns per-token gate `g = sigmoid(MLP([sentence_hidden; context_attended]))` to mix sentence representation `h` with retrieved context `k`: `z = g*k + (1-g)*h`. Inspired by DAMO-NLP U-RaNER infusion (post-infusion performed best) and PAI's entity-aware attention. |
++| **Context pooling** | Each sentence token attends over the context to obtain its own vector; the gate is computed per sentence token using `[h_t; k_t]` as input. |
+ | **Context masking** | Context token positions are zeroed out after fusion — only sentence positions contribute to NER loss. |
+ | **Init bias** | Gate bias initialized to -3.0 so it starts mostly closed (`g ≈ 0.05`), opening only when context helps. |
+ 
+ This directly addresses the finding that **retrieval helps some languages but hurts others** (Bangla/Hindi improve; Chinese/English/Italian decline with naive retrieval). A4 lets the model learn per-token whether to trust context, rather than using a hard threshold.
+ 
+-**Stage A5 — Gated fusion (model):**
++**Stage A5 — Ensemble inference:**
+ 
+ | A5 component | How it works |
+ |--------------|--------------|
+-| **Logit averaging** (`--ensemble-model-dirs`) | Loads multiple trained model directories and averages their token-level logits before decoding. Each model is evaluated independently on the same test sentences, and their logits are averaged (micro-averaged) before the CRF/argmax decoding step. |
+-| **Model diversity** | Works best when ensemble members differ — different random seeds, different backbones (xlm-roberta-base vs xlm-roberta-large), or different configurations (with/without CRF, with/without gated fusion, with/without noise training). |
++| **Logit averaging** (`--ensemble-model-dirs`) | Loads multiple trained model directories and averages their token-level logits before decoding. Each model is evaluated independently on the same test sentences, and their logits are averaged (weighted arithmetic mean) together with CRF transition scores before decoding. |
++| **Model diversity** | Works best when ensemble members differ — different random seeds, different backbones (xlm-roberta-base vs xlm-roberta-large), or different compatible training configurations (gated fusion, noise settings, or learning rates). All members must share CRF mode and preprocessing. |
+ | **No retraining needed** | Unlike A1–A4, A5 is purely an inference-time ensemble. You train N separate models (each with its own experiment name) and then combine them at prediction time. No retraining is required. |
+ | **Per-language evaluation** | The ensemble is evaluated per language (same as single-model evaluation), then pooled for a final micro-averaged score across all languages. |
+ 
+@@ -393,7 +489,7 @@ After a run you will find:
+   - `training_summary.json` — best dev F1, per-language + pooled test metrics
+   - `label2id.json`, `id2label.json` — label mappings
+   - `model_config.json` — backbone + num_labels + use_crf + coarse_head + use_gated_fusion
+-  - tokenizer files + model weights + `crf.bin` + `gated_fusion.bin` (if A4 used)
++  - tokenizer files + model weights + `crf.bin` + `coarse_head.bin` (if enabled) + `gated_fusion.bin` (if A4 used)
+ - `runs/<experiment_name>/` — TensorBoard logs (`tensorboard --logdir runs`)
+ - `outputs/<experiment_name>/<language>/`
+   - `test_predictions.conlt` — token<TAB>pred_tag CoNLL predictions
+diff --git a/src/multiconer_ner/config.py b/src/multiconer_ner/config.py
+index c26094f..62c3af3 100644
+--- a/src/multiconer_ner/config.py
++++ b/src/multiconer_ner/config.py
+@@ -46,6 +46,8 @@ class DataConfig:
+     retrieval_top_k: int = 5
+     retrieval_threshold: float = 0.0
+     context_max_tokens: int = 64
++    # Training only: remove the entire retrieved prefix before tokenization.
++    context_dropout: float = 0.0
+ 
+     # --- Stage A2: Context filter configuration ---
+     retrieval_min_score: float = 0.0          # Minimum BM25 score to accept context
+@@ -70,7 +72,7 @@ class DataConfig:
+ 
+     # --- Stage A5: Ensemble ---
+     ensemble_model_dirs: List[str] = field(default_factory=list)  # List of model dirs to ensemble
+-    ensemble_method: str = "average"  # "average" (average logits) or "vote" (majority vote)
++    ensemble_method: str = "average"
+     ensemble_weights: Optional[List[float]] = None  # Optional per-model weights (None = equal)
+ 
+ 
+@@ -101,6 +103,7 @@ class TrainConfig:
+     train_batch_size: int = 16
+     val_batch_size: int = 32
+     learning_rate: float = 3e-5
++    fusion_lr_multiplier: float = 1.0
+     weight_decay: float = 0.01
+     num_train_epochs: int = 5
+     # Warmup proportion of total steps.
+@@ -120,6 +123,8 @@ class TrainConfig:
+     language_sampling_temperature: float = 1.0
+     # Checkpoint directory to resume from (e.g. models/<exp>/epoch3). None = fresh run.
+     resume_from: Optional[str] = None
++    # Weights-only initialization: new optimizer/schedule, epoch count starts at 0.
++    init_from: Optional[str] = None
+ 
+ 
+ @dataclass
+diff --git a/src/multiconer_ner/data.py b/src/multiconer_ner/data.py
+index dd610f5..646f7b5 100644
+--- a/src/multiconer_ner/data.py
++++ b/src/multiconer_ner/data.py
+@@ -15,8 +15,9 @@ Responsibilities:
+ from __future__ import annotations
+ 
+ import re
++import random
+ import unicodedata
+-from dataclasses import dataclass
++from dataclasses import dataclass, replace
+ from math import ceil
+ from pathlib import Path
+ from typing import Dict, Iterator, List, Optional, Sequence, Tuple
+@@ -317,14 +318,18 @@ class NERDataset(Dataset):
+         lowercase: bool = False,
+         context_max_tokens: int = 64,
+         noise_augmenter: Optional[NoiseAugmenter] = None,
++        context_dropout: float = 0.0,
+     ):
++        if not 0.0 <= context_dropout <= 1.0:
++            raise ValueError("context_dropout must be between 0 and 1")
+         self.tokenizer = tokenizer
+         self.label2id = label2id
+         self.max_length = max_length
+         self.lowercase = lowercase
+         self.context_max_tokens = context_max_tokens
+         self.noise_augmenter = noise_augmenter
+-        self.sentences = list(sentences) if noise_augmenter is not None else None
++        self.context_dropout = context_dropout
++        self.sentences = list(sentences) if noise_augmenter is not None or context_dropout else None
+         self.examples = [self._encode_one(s, s.tokens) for s in sentences]
+ 
+     def _context_words(self, context: str) -> List[str]:
+@@ -403,8 +408,14 @@ class NERDataset(Dataset):
+ 
+     def __getitem__(self, idx: int) -> dict:
+         item = dict(self.examples[idx])
++        sent = self.sentences[idx] if self.sentences is not None else None
++        # Drop context in both views together so KL compares the same evidence.
++        # Re-encoding also removes prefix positions; masking the loss alone
++        # cannot undo context attended to inside the transformer.
++        if self.context_dropout and sent.context and random.random() < self.context_dropout:
++            sent = replace(sent, context="")
++            item = self._encode_one(sent, sent.tokens)
+         if self.noise_augmenter is not None:
+-            sent = self.sentences[idx]
+             noisy = self._encode_one(
+                 sent, self.noise_augmenter.corrupt_sentence(sent.tokens, sent.tags)
+             )
+@@ -536,6 +547,7 @@ def make_dataloaders(
+         lowercase=data_config.lowercase,
+         context_max_tokens=context_max_tokens,
+         noise_augmenter=noise_augmenter,
++        context_dropout=data_config.context_dropout,
+     )
+     val_ds = NERDataset(
+         val_sentences,
+diff --git a/src/multiconer_ner/ensemble.py b/src/multiconer_ner/ensemble.py
+index 3dbb021..0708bf5 100644
+--- a/src/multiconer_ner/ensemble.py
++++ b/src/multiconer_ner/ensemble.py
+@@ -6,16 +6,18 @@ predictions. Supports ensembling across:
+   * Different backbones (xlm-roberta-base vs xlm-roberta-large)
+   * Different configurations (with/without CRF, with/without gated fusion)
+ 
+-All models in the ensemble must share the same label space (same label2id).
++Members must share label IDs, tokenizer, preprocessing and CRF backend.
+ """
+ 
+ from __future__ import annotations
+ 
+ from pathlib import Path
++from copy import deepcopy
+ from typing import List, Optional, Tuple
+ 
+ import torch
+ from torch.utils.data import DataLoader
++from tqdm import tqdm
+ 
+ from .data import NERDataset, Sentence, make_collate_fn
+ from .model import MultilingualNER
+@@ -38,6 +40,43 @@ def load_models_from_dirs(model_dirs: List[str | Path], device: str) -> List[Mul
+     return models
+ 
+ 
++def normalized_weights(weights: Optional[List[float]], count: int) -> torch.Tensor:
++    if count < 1:
++        raise ValueError("At least one model is required for ensemble inference.")
++    result = torch.tensor(weights if weights is not None else [1.0] * count, dtype=torch.float64)
++    if result.shape != (count,) or not torch.isfinite(result).all() or (result < 0).any() or result.sum() <= 0:
++        raise ValueError("Ensemble weights must be finite, nonnegative, one per model, with a positive sum.")
++    # Scale before summing so even large finite user weights cannot overflow.
++    result = result / result.max()
++    return (result / result.sum()).float()
++
++
++def ensemble_crf(models, label2id, weights):
++    """Average transition/start/end scores with the same weights as emissions.
++
++    This averages the complete CRF sequence scores; selecting only the first
++    member's transitions would make predictions depend on directory order.
++    """
++    primary = models[0]
++    for model in models:
++        if model.label2id != label2id:
++            raise ValueError("Ensemble members must have identical label2id mappings.")
++        if model.use_crf != primary.use_crf:
++            raise ValueError("Ensemble members must all use CRF or all use a linear head.")
++        if model.use_crf and model.crf._kind != primary.crf._kind:
++            raise ValueError("Ensemble members must use the same CRF backend.")
++        model.eval()
++    if not primary.use_crf:
++        return None
++    decoder = deepcopy(primary.crf)
++    states = [m.crf.state_dict() for m in models]
++    decoder.load_state_dict({
++        key: sum(float(w) * state[key].float() for w, state in zip(weights, states))
++        for key in states[0]
++    })
++    return decoder
++
++
+ def predict_split_ensemble(
+     models: List[MultilingualNER],
+     sentences: List[Sentence],
+@@ -51,11 +90,12 @@ def predict_split_ensemble(
+     retriever=None,
+     language: Optional[str] = None,
+     context_max_tokens: int = 64,
++    weights: Optional[List[float]] = None,
++    retrieval_kwargs: Optional[dict] = None,
+ ) -> List[Tuple[List[str], List[str], List[str]]]:
+     """Predict tags using an ensemble of models.
+ 
+-    Averages logits across all models, then decodes with the first model's
+-    CRF (if CRF is enabled). Returns a list of
++    Averages emissions and CRF transition scores across all models. Returns a list of
+     (tokens, true_tags, pred_tags) per sentence.
+ 
+     Parameters
+@@ -89,8 +129,9 @@ def predict_split_ensemble(
+     if not models:
+         raise ValueError("At least one model is required for ensemble inference.")
+ 
++    member_weights = normalized_weights(weights, len(models))
+     primary_model = models[0]
+-    primary_model.eval()
++    decoder = ensemble_crf(models, label2id, member_weights)
+     use_amp = amp and str(device).startswith("cuda")
+ 
+     # Attach retrieved context if retriever is provided
+@@ -98,11 +139,7 @@ def predict_split_ensemble(
+         sentences = retriever.attach_context(
+             list(sentences),
+             language=language,
+-            top_k=5,
+-            min_score=0.0,
+-            max_entries=3,
+-            max_tokens=context_max_tokens,
+-            skip_low_confidence=True,
++            **(retrieval_kwargs or {"max_tokens": context_max_tokens}),
+         )
+ 
+     dataset = NERDataset(
+@@ -126,28 +163,36 @@ def predict_split_ensemble(
+     pos = 0
+ 
+     with torch.no_grad():
+-        for batch in loader:
++        for batch in tqdm(loader, desc="ensemble", leave=False):
+             input_ids = batch["input_ids"].to(device)
+             attention_mask = batch["attention_mask"].to(device)
+             labels = batch["labels"]
+             context_mask = batch["context_mask"].to(device)
+ 
+             # Collect logits from all models
+-            all_logits = []
+-            for model in models:
++            avg_logits = None
++            for model, weight in zip(models, member_weights):
+                 with torch.autocast("cuda", dtype=torch.bfloat16, enabled=use_amp):
+                     logits = model(
+                         input_ids=input_ids,
+                         attention_mask=attention_mask,
+                         context_mask=context_mask,
+                     )["logits"].float()
+-                all_logits.append(logits)
+-
+-            # Average logits across all models
+-            avg_logits = torch.stack(all_logits, dim=0).mean(dim=0)
+-
+-            # Decode with the primary model's CRF (if enabled)
+-            preds = primary_model.decode(avg_logits, (labels != -100).to(device))
++                if avg_logits is None:
++                    avg_logits = logits.mul(float(weight))
++                else:
++                    avg_logits.add_(logits, alpha=float(weight))
++
++            word_mask = (labels != -100).to(device)
++            if decoder is None:
++                preds = primary_model.decode(avg_logits, word_mask)
++            else:
++                emissions, mask, _ = primary_model._compact(avg_logits, word_mask)
++                paths = decoder.decode(emissions, mask)
++                preds = [
++                    [id2label[p] for p in path[:n]]
++                    for path, n in zip(paths, word_mask.sum(1).tolist())
++                ]
+ 
+             for i in range(labels.shape[0]):
+                 lab = labels[i].tolist()
+@@ -160,4 +205,4 @@ def predict_split_ensemble(
+         _, true_seq, pred_seq = results[idx]
+         results[idx] = (sentence.tokens[: len(pred_seq)], true_seq, pred_seq)
+ 
+-    return results
+\ No newline at end of file
++    return results
+diff --git a/src/multiconer_ner/main.py b/src/multiconer_ner/main.py
+index 2593de5..67a9812 100644
+--- a/src/multiconer_ner/main.py
++++ b/src/multiconer_ner/main.py
+@@ -54,11 +54,24 @@ def build_parser() -> argparse.ArgumentParser:
+         help="bf16 mixed precision on GPU (faster, less memory; good for *-large models).",
+     )
+     parser.add_argument("--seed", type=int, default=42, help="Random seed.")
++    parser.add_argument(
++        "--fusion-lr-multiplier", type=float, default=1.0,
++        help="Learning-rate multiplier for the newly initialized gated fusion module.",
++    )
+     parser.add_argument(
+         "--resume-from", default=None,
+         help="Checkpoint dir to resume from, e.g. models/<exp>/epoch3. "
+              "--epochs is the TOTAL number of epochs (not extra epochs).",
+     )
++    parser.add_argument(
++        "--init-from", default=None,
++        help="Initialize from saved NER weights with a fresh optimizer/schedule. "
++             "Architecture and label IDs must match; use a new experiment name.",
++    )
++    parser.add_argument(
++        "--context-dropout", type=float, default=0.0,
++        help="Training-only probability of removing the full retrieved prefix (0..1).",
++    )
+     parser.add_argument(
+         "--save-optimizer-state", action=argparse.BooleanOptionalAction, default=True,
+         help="Save optimizer/scheduler/RNG state in epoch checkpoints (for exact resume).",
+@@ -154,7 +167,7 @@ def build_parser() -> argparse.ArgumentParser:
+     )
+     parser.add_argument(
+         "--noise-lambda-context", type=float, default=0.3,
+-        help="Weight for no-context loss (Stage A3).",
++        help="Weight for extra sentence-token CE; retrieved context can still be present (Stage A3).",
+     )
+     parser.add_argument(
+         "--noise-lambda-kl", type=float, default=1.0,
+@@ -182,6 +195,10 @@ def build_parser() -> argparse.ArgumentParser:
+         help="Ensemble aggregation method (Stage A5). Currently only 'average' "
+              "(average logits across models) is supported.",
+     )
++    parser.add_argument(
++        "--ensemble-weights", type=str, default=None,
++        help="Comma-separated nonnegative member weights (default: equal).",
++    )
+     return parser
+ 
+ 
+@@ -204,7 +221,10 @@ def main() -> None:
+     config.model.freeze_backbone = args.freeze_backbone
+     config.train.fp16 = args.amp
+     config.train.seed = args.seed
++    config.train.fusion_lr_multiplier = args.fusion_lr_multiplier
+     config.train.resume_from = args.resume_from
++    config.train.init_from = args.init_from
++    config.data.context_dropout = args.context_dropout
+     config.log.save_optimizer_state = args.save_optimizer_state
+     config.train.val_batch_size = args.eval_batch_size
+     config.train.eval_every = args.eval_every
+@@ -239,12 +259,17 @@ def main() -> None:
+     config.data.gated_fusion_hidden = args.gated_fusion_hidden
+ 
+     # --- Stage A5: Ensemble config ---
+-    config.data.use_gated_fusion = args.use_gated_fusion or bool(args.ensemble_model_dirs)
+-    config.data.gated_fusion_hidden = args.gated_fusion_hidden
+     config.data.ensemble_model_dirs = (
+-        args.ensemble_model_dirs.split(",") if args.ensemble_model_dirs else []
++        [p.strip() for p in args.ensemble_model_dirs.split(",") if p.strip()]
++        if args.ensemble_model_dirs else []
+     )
++    if args.ensemble_model_dirs is not None and not config.data.ensemble_model_dirs:
++        raise ValueError("--ensemble-model-dirs must contain at least one directory")
+     config.data.ensemble_method = args.ensemble_method
++    config.data.ensemble_weights = (
++        [float(w) for w in args.ensemble_weights.split(",")]
++        if args.ensemble_weights else None
++    )
+ 
+     run_pipeline(config)
+ 
+diff --git a/src/multiconer_ner/model.py b/src/multiconer_ner/model.py
+index b5ddb45..9d470a5 100644
+--- a/src/multiconer_ner/model.py
++++ b/src/multiconer_ner/model.py
+@@ -27,7 +27,7 @@ from transformers import AutoModel, AutoConfig, PreTrainedTokenizerBase
+ #
+ # The gate lets the model learn to trust or ignore retrieved context per token.
+ # When knowledge is wrong/irrelevant, g -> 0 and the model falls back to
+-# sentence-only representations.
++# backbone sentence representations (which have already attended to context).
+ # --------------------------------------------------------------------------- #
+ class _GatedFusion(nn.Module):
+     """Gated fusion layer: z_t = g_t * k_t + (1 - g_t) * h_t.
+@@ -157,12 +157,11 @@ class _CRF(nn.Module):
+             # torchcrf.forward returns the LOG-LIKELIHOOD (higher = better), so
+             # negate it to get a loss to minimise.
+             return -self.backend(emissions, tags, mask=mask, reduction="mean")
+-        # TorchCRF: forward(h, labels, mask) may return per-sequence or summed NLL.
+-        # Force it to a scalar mean over the batch.
++        # TorchCRF also returns log-likelihood; negate its batch mean for NLL.
+         nll = self.backend(emissions, tags, mask)
+         if nll.dim() > 0:
+             nll = nll.mean()
+-        return nll
++        return -nll
+ 
+     def decode(
+         self, emissions: torch.Tensor, mask: torch.BoolTensor
+@@ -398,6 +397,8 @@ class MultilingualNER(nn.Module):
+         # Gated fusion weights (if present).
+         if self.use_gated_fusion and self.gated_fusion is not None:
+             torch.save(self.gated_fusion.state_dict(), output_dir / "gated_fusion.bin")
++        if self.coarse_head is not None:
++            torch.save(self.coarse_head.state_dict(), output_dir / "coarse_head.bin")
+ 
+         # Tokenizer.
+         tokenizer.save_pretrained(output_dir)
+@@ -412,6 +413,7 @@ class MultilingualNER(nn.Module):
+             "model_name": self.model_name,
+             "num_labels": self.num_labels,
+             "use_crf": self.use_crf,
++            "coarse_head": self.coarse_head is not None,
+             "use_gated_fusion": self.use_gated_fusion,
+             "gated_fusion_hidden": self.gated_fusion_hidden,
+         }
+@@ -428,6 +430,10 @@ class MultilingualNER(nn.Module):
+         self.classifier.load_state_dict(
+             torch.load(ckpt_dir / "classifier.bin", map_location="cpu")
+         )
++        if self.coarse_head is not None:
++            self.coarse_head.load_state_dict(
++                torch.load(ckpt_dir / "coarse_head.bin", map_location="cpu")
++            )
+         crf_path = ckpt_dir / "crf.bin"
+         if self.use_crf and self.crf is not None:
+             if not crf_path.exists():
+@@ -447,6 +453,8 @@ class MultilingualNER(nn.Module):
+             label2id = json.load(f)
+         with open(output_dir / "id2label.json", "r", encoding="utf-8") as f:
+             id2label = {int(k): v for k, v in json.load(f).items()}
++        if {v: k for k, v in label2id.items()} != id2label:
++            raise ValueError(f"Inconsistent checkpoint label mappings: {output_dir}")
+         with open(output_dir / "model_config.json", "r", encoding="utf-8") as f:
+             model_cfg = json.load(f)
+ 
+@@ -457,15 +465,21 @@ class MultilingualNER(nn.Module):
+             id2label=id2label,
+             label2id=label2id,
+             use_crf=model_cfg.get("use_crf", False),
++            coarse_head=model_cfg.get("coarse_head", False),
+             use_gated_fusion=model_cfg.get("use_gated_fusion", False),
+             gated_fusion_hidden=model_cfg.get("gated_fusion_hidden", 256),
+         )
+         model.model_name = model_cfg["model_name"]
++        if model_cfg.get("use_crf") and not model.use_crf:
++            raise ImportError("The checkpoint requires a CRF backend; refusing to use a random linear decoder")
+ 
+         classifier_path = output_dir / "classifier.bin"
+-        if classifier_path.exists():
+-            model.classifier.load_state_dict(
+-                torch.load(classifier_path, map_location="cpu")
++        model.classifier.load_state_dict(
++            torch.load(classifier_path, map_location="cpu")
++        )
++        if model.coarse_head is not None:
++            model.coarse_head.load_state_dict(
++                torch.load(output_dir / "coarse_head.bin", map_location="cpu")
+             )
+         dropout_path = output_dir / "dropout.bin"
+         if dropout_path.exists():
+@@ -473,7 +487,7 @@ class MultilingualNER(nn.Module):
+                 torch.load(dropout_path, map_location="cpu")
+             )
+         crf_path = output_dir / "crf.bin"
+-        if model.use_crf and crf_path.exists():
++        if model.use_crf:
+             model.crf.load_state_dict(torch.load(crf_path, map_location="cpu"))
+         if model.gated_fusion is not None:
+             model.gated_fusion.load_state_dict(
+diff --git a/src/multiconer_ner/pipeline.py b/src/multiconer_ner/pipeline.py
+index b860818..81ddba3 100644
+--- a/src/multiconer_ner/pipeline.py
++++ b/src/multiconer_ner/pipeline.py
+@@ -33,15 +33,110 @@ from .data import (
+ from .evaluate import evaluate_predictions, print_report, save_metrics
+ from .inference import predict_split, save_conll_predictions, save_predictions_json
+ from .data import NoiseAugmenter
+-from .ensemble import load_models_from_dirs, predict_split_ensemble
++from .ensemble import load_models_from_dirs, normalized_weights, predict_split_ensemble
+ from .kb import KBIndex
+-from .model import MultilingualNER
++from .model import FINE_TO_COARSE, MultilingualNER
+ from .retriever import Retriever, sentence_mentions
+ from .trainer import Trainer
+ 
+ logger = logging.getLogger("multiconer_ner")
+ 
+ 
++def _tokenizer_signature(tokenizer):
++    # Compare encoding behavior, ignoring transient padding/truncation settings.
++    backend = json.loads(tokenizer.backend_tokenizer.to_str())
++    backend.pop("truncation", None)
++    backend.pop("padding", None)
++    return backend, tokenizer.special_tokens_map, tokenizer.padding_side, tokenizer.truncation_side
++
++
++def run_ensemble_pipeline(config: Config) -> dict:
++    """Inference only: recover each member's saved input configuration.
++
++    Shared-token logits require identical tokenization and retrieval settings.
++    Reject incompatible members rather than averaging unrelated positions.
++    Never read training data, initialize a trainer, or write model checkpoints.
++    """
++    dirs = [Path(p).resolve() for p in config.data.ensemble_model_dirs]
++    weights = normalized_weights(config.data.ensemble_weights, len(dirs)).tolist()
++    if config.data.ensemble_method != "average":
++        raise ValueError("Only average ensemble aggregation is supported")
++    saved = [Config.load_json(p / "pipeline_config.json") for p in dirs]
++    data_cfg = saved[0].data
++    shared_fields = ["max_length", "lowercase", "context_max_tokens", "use_retrieval"]
++    if data_cfg.use_retrieval:
++        shared_fields += ["kb_index_dir", "retrieval_top_k", "retrieval_min_score",
++                          "max_context_entries", "skip_low_confidence", "context_filter_mode"]
++    for path, member in zip(dirs[1:], saved[1:]):
++        for name in shared_fields:
++            if getattr(member.data, name) != getattr(data_cfg, name):
++                raise ValueError(f"Incompatible ensemble preprocessing: {path}: {name}")
++    tokenizer = AutoTokenizer.from_pretrained(dirs[0], local_files_only=True)
++    signature = _tokenizer_signature(tokenizer)
++    for path in dirs[1:]:
++        other = AutoTokenizer.from_pretrained(path, local_files_only=True)
++        if _tokenizer_signature(other) != signature:
++            raise ValueError(f"Incompatible ensemble tokenizer: {path}; token-level averaging requires identical encodings")
++    label2id = json.loads((dirs[0] / "label2id.json").read_text())
++    for path in dirs[1:]:
++        if json.loads((path / "label2id.json").read_text()) != label2id:
++            raise ValueError(f"Incompatible ensemble label2id: {path}")
++    device = "cuda" if torch.cuda.is_available() else "cpu"
++    logger.info("[A5] Inference only: %d members, weights=%s, device=%s", len(dirs), weights, device)
++    models = load_models_from_dirs(dirs, device)
++    retriever = None
++    if data_cfg.use_retrieval:
++        kb_dir = Path(data_cfg.kb_index_dir)
++        if not (kb_dir / "entries.json").is_file():
++            raise FileNotFoundError(f"Saved retrieval index missing: {kb_dir}; refusing to rebuild it during inference")
++        retriever = Retriever(KBIndex.load(kb_dir))
++    languages = load_languages(config.data.data_root, config.data.multilingual, config.data.language)
++    output_dir = Path(config.log.predictions_dir) / f"{config.log.experiment_name}_ensemble"
++    output_dir.mkdir(parents=True, exist_ok=True)
++    summary = {"model_dirs": [str(p) for p in dirs], "weights": weights,
++               "languages": languages, "input_config": saved[0].to_dict(), "metrics": {}}
++    # A dev score makes the method assessable without tuning on the test set.
++    for split_name, split in (("dev", config.data.val_split), ("test", config.data.test_split)):
++        pooled_true, pooled_pred = [], []
++        for lang in languages:
++            sentences = load_split_sentences(config.data.data_root, lang, split)
++            if retriever is not None:
++                sentences = retriever.attach_context(
++                    sentences, language=lang, top_k=data_cfg.retrieval_top_k,
++                    min_score=data_cfg.retrieval_min_score,
++                    max_entries=data_cfg.max_context_entries,
++                    max_tokens=data_cfg.context_max_tokens,
++                    skip_low_confidence=data_cfg.skip_low_confidence,
++                )
++            results = predict_split_ensemble(
++                models=models, sentences=sentences, tokenizer=tokenizer,
++                label2id=label2id, device=device, batch_size=config.train.val_batch_size,
++                max_length=data_cfg.max_length, lowercase=data_cfg.lowercase,
++                amp=config.train.fp16, context_max_tokens=data_cfg.context_max_tokens,
++                weights=weights,
++            )
++            true_tags, pred_tags = [r[1] for r in results], [r[2] for r in results]
++            metrics = evaluate_predictions(true_tags, pred_tags)
++            lang_dir = output_dir / lang
++            lang_dir.mkdir(parents=True, exist_ok=True)
++            save_metrics(metrics, lang_dir / f"{split_name}_metrics.json")
++            if split_name == "test":
++                save_conll_predictions(results, lang_dir / "test_predictions.conll")
++                save_predictions_json(results, lang_dir / "test_predictions.json")
++            logger.info("%s [ensemble] %s -> precision=%.4f recall=%.4f f1=%.4f",
++                        lang, split_name, metrics["overall_precision"],
++                        metrics["overall_recall"], metrics["overall_f1"])
++            pooled_true.extend(true_tags)
++            pooled_pred.extend(pred_tags)
++        pooled = evaluate_predictions(pooled_true, pooled_pred)
++        save_metrics(pooled, output_dir / f"pooled_{split_name}_metrics.json")
++        summary["metrics"][split_name] = {k: v for k, v in pooled.items() if k != "report"}
++        logger.info("POOLED %s [ensemble] -> precision=%.4f recall=%.4f f1=%.4f",
++                    split_name, pooled["overall_precision"], pooled["overall_recall"], pooled["overall_f1"])
++    (output_dir / "ensemble_summary.json").write_text(json.dumps(summary, indent=2))
++    return summary
++
++
+ def setup_logging() -> None:
+     logging.basicConfig(
+         level=logging.INFO,
+@@ -84,14 +179,53 @@ def build_label_maps(
+         for sentences in train_sentences_by_lang.values()
+         for s in sentences
+     ]
+-    label_list = build_label_list(all_tags)
++    # The published task taxonomy is fixed; never inspect test annotations to
++    # determine the classifier's output space. Include rare official labels.
++    label_list = build_label_list([list(FINE_TO_COARSE), *all_tags])
+     label2id = {label: i for i, label in enumerate(label_list)}
+     id2label = {i: label for i, label in enumerate(label_list)}
+     return label_list, label2id, id2label
+ 
+ 
++def initialize_model(config: Config, label2id: dict, id2label: dict) -> MultilingualNER:
++    """Load all NER weights for transfer, or initialize a fresh NER model."""
++    if config.train.init_from:
++        if config.train.resume_from:
++            raise ValueError("Use only one of init_from and resume_from")
++        source = Path(config.train.init_from).resolve()
++        destination = (Path(config.log.output_dir) / config.log.experiment_name).resolve()
++        if source == destination or destination in source.parents:
++            raise ValueError("init_from requires a different output experiment")
++        model = MultilingualNER.load(source)
++        expected = (config.model.model_name, config.model.use_crf,
++                    config.data.coarse_head, config.data.use_gated_fusion)
++        actual = (model.model_name, model.use_crf, model.coarse_head is not None,
++                  model.gated_fusion is not None)
++        if actual != expected or model.label2id != label2id or model.id2label != id2label:
++            raise ValueError(f"Initialization architecture or label IDs differ: {source}; "
++                             f"saved={actual}, requested={expected}")
++        if model.gated_fusion is not None and model.gated_fusion_hidden != config.data.gated_fusion_hidden:
++            raise ValueError("Initialization gated_fusion_hidden differs")
++        model.dropout.p = config.model.classifier_dropout
++        for parameter in model.backbone.parameters():
++            parameter.requires_grad_(not config.model.freeze_backbone)
++        logger.info("Weights-only initialization from %s; fresh optimizer and schedule", source)
++        return model
++    return MultilingualNER(
++        model_name=config.model.model_name, num_labels=len(label2id),
++        id2label=id2label, label2id=label2id,
++        classifier_dropout=config.model.classifier_dropout,
++        use_crf=config.model.use_crf, freeze_backbone=config.model.freeze_backbone,
++        coarse_head=config.data.coarse_head,
++        use_gated_fusion=config.data.use_gated_fusion,
++        gated_fusion_hidden=config.data.gated_fusion_hidden,
++    )
++
++
+ def run_pipeline(config: Config) -> dict:
+     setup_logging()
++    if config.data.ensemble_model_dirs:
++        return run_ensemble_pipeline(config)
+     set_seed(config.train.seed)
+     data_cfg: DataConfig = config.data
+ 
+@@ -127,25 +261,13 @@ def run_pipeline(config: Config) -> dict:
+     # ------------------------------------------------------------------ #
+     # 2. Build label space from training data.
+     # ------------------------------------------------------------------ #
+-    # Use train + dev + test tags so an entity type that is rare/absent in
+-    # train cannot crash encoding of dev/test with a KeyError.
+-    label_list, label2id, id2label = build_label_maps(
+-        {
+-            f"{lang}/{name}": sents
+-            for name, by_lang in (
+-                ("train", train_sentences_by_lang),
+-                ("dev", val_sentences_by_lang),
+-                ("test", test_sentences_by_lang),
+-            )
+-            for lang, sents in by_lang.items()
+-        }
+-    )
++    label_list, label2id, id2label = build_label_maps(train_sentences_by_lang)
+     logger.info(f"Number of labels: {len(label_list)} (incl. 'O')")
+ 
+     # ------------------------------------------------------------------ #
+     # 3. Tokenizer.
+     # ------------------------------------------------------------------ #
+-    tokenizer = AutoTokenizer.from_pretrained(config.model.model_name)
++    tokenizer = AutoTokenizer.from_pretrained(config.train.init_from or config.model.model_name)
+ 
+     # ------------------------------------------------------------------ #
+     # 3b. Stage A1+A2: Retrieval + context filter.
+@@ -269,18 +391,7 @@ def run_pipeline(config: Config) -> dict:
+     # 5. Model.
+     #    Default backbone: xlm-roberta-base. Default head: linear + CRF (A0 baseline).
+     # ------------------------------------------------------------------ #
+-    model = MultilingualNER(
+-        model_name=config.model.model_name,
+-        num_labels=len(label_list),
+-        id2label=id2label,
+-        label2id=label2id,
+-        classifier_dropout=config.model.classifier_dropout,
+-        use_crf=config.model.use_crf,
+-        freeze_backbone=config.model.freeze_backbone,
+-        coarse_head=data_cfg.coarse_head,
+-        use_gated_fusion=data_cfg.use_gated_fusion,
+-        gated_fusion_hidden=data_cfg.gated_fusion_hidden,
+-    )
++    model = initialize_model(config, label2id, id2label)
+     device = "cuda" if torch.cuda.is_available() else "cpu"
+     logger.info(f"Using device: {device}")
+ 
+@@ -397,77 +508,4 @@ def run_pipeline(config: Config) -> dict:
+     with open(final_model_dir / "training_summary.json", "w", encoding="utf-8") as f:
+         json.dump(summary, f, indent=2)
+ 
+-    # ------------------------------------------------------------------ #
+-    # 9. Stage A5: Ensemble inference (if multiple model dirs provided).
+-    #    Loads multiple trained models and averages their logits for
+-    #    more robust predictions.
+-    # ------------------------------------------------------------------ #
+-    if data_cfg.ensemble_model_dirs:
+-        logger.info(
+-            f"[A5] Ensemble inference with {len(data_cfg.ensemble_model_dirs)} models: "
+-            f"{data_cfg.ensemble_model_dirs}"
+-        )
+-        device = "cuda" if torch.cuda.is_available() else "cpu"
+-        models = load_models_from_dirs(data_cfg.ensemble_model_dirs, device)
+-
+-        pooled_results_ens: List[dict] = []
+-        all_true_ens: List[List[str]] = []
+-        all_pred_ens: List[List[str]] = []
+-
+-        for lang in languages:
+-            lang_test_sentences = test_sentences_by_lang[lang]
+-            results = predict_split_ensemble(
+-                models=models,
+-                sentences=lang_test_sentences,
+-                tokenizer=tokenizer,
+-                label2id=label2id,
+-                device=device,
+-                batch_size=config.train.val_batch_size,
+-                max_length=data_cfg.max_length,
+-                lowercase=data_cfg.lowercase,
+-                amp=config.train.fp16,
+-                retriever=retriever,
+-                language=lang,
+-                context_max_tokens=data_cfg.context_max_tokens,
+-            )
+-            true_tags = [r[1] for r in results]
+-            pred_tags = [r[2] for r in results]
+-            metrics = evaluate_predictions(true_tags, pred_tags)
+-
+-            lang_pred_dir = (
+-                Path(config.log.predictions_dir)
+-                / f"{config.log.experiment_name}_ensemble"
+-                / lang
+-            )
+-            save_conll_predictions(results, lang_pred_dir / "test_predictions.conll")
+-            save_predictions_json(results, lang_pred_dir / "test_predictions.json")
+-            save_metrics(metrics, lang_pred_dir / "test_metrics.json")
+-
+-            logger.info(
+-                f"{lang} [ensemble] test -> precision={metrics['overall_precision']:.4f} "
+-                f"recall={metrics['overall_recall']:.4f} f1={metrics['overall_f1']:.4f}"
+-            )
+-            pooled_results_ens.append(
+-                {
+-                    "language": lang,
+-                    "metrics": {k: v for k, v in metrics.items() if k != "report"},
+-                }
+-            )
+-            all_true_ens.extend(true_tags)
+-            all_pred_ens.extend(pred_tags)
+-
+-        pooled_metrics_ens = evaluate_predictions(all_true_ens, all_pred_ens)
+-        pooled_dir_ens = Path(config.log.predictions_dir) / f"{config.log.experiment_name}_ensemble"
+-        save_metrics(pooled_metrics_ens, pooled_dir_ens / "pooled_test_metrics.json")
+-        logger.info(
+-            f"POOLED test [ensemble] -> precision={pooled_metrics_ens['overall_precision']:.4f} "
+-            f"recall={pooled_metrics_ens['overall_recall']:.4f} f1={pooled_metrics_ens['overall_f1']:.4f}"
+-        )
+-        print_report(pooled_metrics_ens)
+-
+-        summary["pooled_test_metrics_ensemble"] = {
+-            k: v for k, v in pooled_metrics_ens.items() if k != "report"
+-        }
+-        summary["per_language_test_ensemble"] = pooled_results_ens
+-
+     return summary
+diff --git a/src/multiconer_ner/trainer.py b/src/multiconer_ner/trainer.py
+index d771699..b74be12 100644
+--- a/src/multiconer_ner/trainer.py
++++ b/src/multiconer_ner/trainer.py
+@@ -14,6 +14,7 @@ Responsibilities:
+ from __future__ import annotations
+ 
+ import json
++import logging
+ import math
+ import random
+ import shutil
+@@ -96,8 +97,19 @@ class Trainer:
+         self.output_dir.mkdir(parents=True, exist_ok=True)
+ 
+         # Optimizer + scheduler.
++        if not math.isfinite(self.train_cfg.fusion_lr_multiplier) or self.train_cfg.fusion_lr_multiplier <= 0:
++            raise ValueError("fusion_lr_multiplier must be finite and positive")
++        params = self.model.parameters()
++        if self.model.gated_fusion is not None and self.train_cfg.fusion_lr_multiplier != 1.0:
++            fusion_params = list(self.model.gated_fusion.parameters())
++            fusion_ids = {id(p) for p in fusion_params}
++            params = [
++                {"params": [p for p in self.model.parameters() if id(p) not in fusion_ids]},
++                {"params": fusion_params,
++                 "lr": self.train_cfg.learning_rate * self.train_cfg.fusion_lr_multiplier},
++            ]
+         self.optimizer = optim.AdamW(
+-            self.model.parameters(),
++            params,
+             lr=self.train_cfg.learning_rate,
+             weight_decay=self.train_cfg.weight_decay,
+         )
+@@ -259,16 +271,35 @@ class Trainer:
+ 
+         true_tags: List[List[str]] = []
+         pred_tags: List[List[str]] = []
++        gate_sum = 0.0
++        gate_count = 0
++        gate_closed = 0
+ 
+         for batch in tqdm(loader, desc="eval", leave=False):
+             batch = self._move_batch(batch)
+-            with self._autocast():
+-                out = self.model(
+-                    input_ids=batch["input_ids"],
+-                    attention_mask=batch["attention_mask"],
+-                    labels=batch["labels"],
+-                    context_mask=batch.get("context_mask"),
++            gate_values = []
++            handle = None
++            if self.model.gated_fusion is not None:
++                handle = self.model.gated_fusion.sigmoid.register_forward_hook(
++                    lambda module, inputs, output: gate_values.append(output.detach())
+                 )
++            try:
++                with self._autocast():
++                    out = self.model(
++                        input_ids=batch["input_ids"],
++                        attention_mask=batch["attention_mask"],
++                        labels=batch["labels"],
++                        context_mask=batch.get("context_mask"),
++                    )
++            finally:
++                if handle is not None:
++                    handle.remove()
++            if gate_values:
++                valid = (batch["labels"] != -100) & batch["context_mask"].any(1, keepdim=True)
++                gates = gate_values[0].squeeze(-1)[valid].float()
++                gate_sum += gates.sum().item()
++                gate_count += gates.numel()
++                gate_closed += (gates < 0.01).sum().item()
+             if out["loss"] is not None:
+                 total_loss += out["loss"].item()
+                 n_batches += 1
+@@ -287,12 +318,22 @@ class Trainer:
+         metrics = evaluate_predictions(true_tags, pred_tags)
+         metrics["loss"] = avg_loss
+         metrics["num_true_tokens"] = sum(len(t) for t in true_tags)
++        if gate_count:
++            metrics["gate_mean"] = gate_sum / gate_count
++            metrics["gate_closed_fraction"] = gate_closed / gate_count
++            logging.getLogger("multiconer_ner").info(
++                "[A4] dev gates on words with context: mean=%.4f fraction_below_0.01=%.4f words=%d",
++                metrics["gate_mean"], metrics["gate_closed_fraction"], gate_count,
++            )
+         return metrics
+ 
+     def _log_dev(self, metrics: dict, step: int) -> None:
+         f1 = metrics.get("overall_f1", 0.0)
+         self.writer.add_scalar("dev/loss", metrics.get("loss", 0.0), step)
+         self.writer.add_scalar("dev/overall_f1", f1, step)
++        for name in ("gate_mean", "gate_closed_fraction"):
++            if name in metrics:
++                self.writer.add_scalar(f"dev/{name}", metrics[name], step)
+         self.writer.add_scalar(
+             "dev/overall_precision", metrics.get("overall_precision", 0.0), step
+         )
+@@ -487,6 +528,12 @@ class Trainer:
+ 
+     def fit(self) -> dict:
+         """Run the full training loop. Returns the training history."""
++        if self.train_cfg.init_from and not self.train_cfg.resume_from and self.global_step == 0:
++            # Keep the starting model as a candidate: adaptation can hurt.
++            initial_metrics = self.evaluate()
++            self._log_dev(initial_metrics, step=0)
++            self._maybe_save_best(initial_metrics, step=0)
++            print(f"Initial checkpoint dev F1 = {self.best_dev_f1:.6f}")
+         for epoch in range(self.epoch, self.train_cfg.num_train_epochs):
+             self.epoch = epoch + 1
+             best_before_epoch = self.best_dev_f1
+@@ -555,4 +602,7 @@ class Trainer:
+             "global_step": self.global_step,
+             "elapsed_seconds": round(time.time() - self.start_time, 2),
+         }
++        for name in ("gate_mean", "gate_closed_fraction"):
++            if name in dev_metrics:
++                entry[name] = dev_metrics[name]
+         self.history.append(entry)
+diff --git a/start_all_bg.sh b/start_all_bg.sh
+index 63d1ff1..7abd406 100755
+--- a/start_all_bg.sh
++++ b/start_all_bg.sh
+@@ -19,11 +19,18 @@ RUNNER="${RUNNER:-run_all.sh}"
+ NAME="$(basename "$RUNNER" .sh)"
+ 
+ mkdir -p logs
++# The inherited lock remains held by the detached runner and its children.
++exec 9>logs/.training.lock
++flock -n 9 || { echo "A training runner already holds logs/.training.lock"; exit 1; }
+ for pidf in logs/*.pid; do   # one GPU job at a time
+   [[ -f "$pidf" ]] && kill -0 "$(cat "$pidf")" 2>/dev/null && {
+     echo "A run is already active: $pidf (PID $(cat "$pidf")). Stop it first: kill -- -\$(cat $pidf)"
+     exit 1; }
+ done
++if pgrep -af '[p]ython[^ ]* (.* )?-m src[.]multiconer_ner[.]main' > /dev/null; then
++  echo "A MultiCoNER process is already active; refusing a competing training run."
++  exit 1
++fi
+ PIDF="logs/${NAME}.pid"
+ 
+ export RUN_DIR="logs/${NAME}_$(date +%Y%m%d_%H%M%S)"

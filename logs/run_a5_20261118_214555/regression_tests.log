@@ -1,0 +1,22 @@
+test_checkpoint_roundtrip_all_heads_and_logits (test_ensemble.EnsembleTests) ... ok
+test_contextless_gating_is_identity_and_has_finite_gradients (test_ensemble.EnsembleTests) ... ok
+test_crf_averages_all_scores_without_mutating_members (test_ensemble.EnsembleTests) ... ok
+test_ensemble_path_never_trains_or_reads_train_data (test_ensemble.EnsembleTests) ... 2026-11-18 21:45:37,954 | INFO | multiconer_ner | [A5] Inference only: 2 members, weights=[0.5, 0.5], device=cpu
+ensemble:   0%|          | 0/1 [00:00<?, ?it/s]                                               2026-11-18 21:45:37,975 | INFO | multiconer_ner | EN-English [ensemble] dev -> precision=0.5000 recall=1.0000 f1=0.6667
+2026-11-18 21:45:37,976 | INFO | multiconer_ner | POOLED dev [ensemble] -> precision=0.5000 recall=1.0000 f1=0.6667
+ensemble:   0%|          | 0/1 [00:00<?, ?it/s]                                               2026-11-18 21:45:37,980 | INFO | multiconer_ner | EN-English [ensemble] test -> precision=0.5000 recall=1.0000 f1=0.6667
+2026-11-18 21:45:37,980 | INFO | multiconer_ner | POOLED test [ensemble] -> precision=0.5000 recall=1.0000 f1=0.6667
+ok
+test_fusion_lr_multiplier_does_not_change_backbone_lr (test_ensemble.EnsembleTests) ... ok
+test_identical_ensemble_matches_single_and_restores_order (test_ensemble.EnsembleTests) ... ensemble:   0%|          | 0/2 [00:00<?, ?it/s]                                               ok
+test_invalid_weights_and_label_mappings_rejected (test_ensemble.EnsembleTests) ... ok
+test_mismatched_preprocessing_rejected_before_loading_models (test_ensemble.EnsembleTests) ... ok
+test_mismatched_tokenizer_rejected_before_loading_models (test_ensemble.EnsembleTests) ... ok
+test_missing_classifier_fails_instead_of_random_predictions (test_ensemble.EnsembleTests) ... ok
+test_runner_stops_after_failed_member (test_ensemble.EnsembleTests) ... ok
+test_torchcrf_fallback_uses_negative_log_likelihood (test_ensemble.EnsembleTests) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.644s
+
+OK

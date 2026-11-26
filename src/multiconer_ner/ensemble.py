@@ -6,16 +6,18 @@ predictions. Supports ensembling across:
   * Different backbones (xlm-roberta-base vs xlm-roberta-large)
   * Different configurations (with/without CRF, with/without gated fusion)
 
-All models in the ensemble must share the same label space (same label2id).
+Members must share label IDs, tokenizer, preprocessing and CRF backend.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
+from copy import deepcopy
 from typing import List, Optional, Tuple
 
 import torch
 from torch.utils.data import DataLoader
+from tqdm import tqdm
 
 from .data import NERDataset, Sentence, make_collate_fn
 from .model import MultilingualNER
@@ -38,6 +40,43 @@ def load_models_from_dirs(model_dirs: List[str | Path], device: str) -> List[Mul
     return models
 
 
+def normalized_weights(weights: Optional[List[float]], count: int) -> torch.Tensor:
+    if count < 1:
+        raise ValueError("At least one model is required for ensemble inference.")
+    result = torch.tensor(weights if weights is not None else [1.0] * count, dtype=torch.float64)
+    if result.shape != (count,) or not torch.isfinite(result).all() or (result < 0).any() or result.sum() <= 0:
+        raise ValueError("Ensemble weights must be finite, nonnegative, one per model, with a positive sum.")
+    # Scale before summing so even large finite user weights cannot overflow.
+    result = result / result.max()
+    return (result / result.sum()).float()
+
+
+def ensemble_crf(models, label2id, weights):
+    """Average transition/start/end scores with the same weights as emissions.
+
+    This averages the complete CRF sequence scores; selecting only the first
+    member's transitions would make predictions depend on directory order.
+    """
+    primary = models[0]
+    for model in models:
+        if model.label2id != label2id:
+            raise ValueError("Ensemble members must have identical label2id mappings.")
+        if model.use_crf != primary.use_crf:
+            raise ValueError("Ensemble members must all use CRF or all use a linear head.")
+        if model.use_crf and model.crf._kind != primary.crf._kind:
+            raise ValueError("Ensemble members must use the same CRF backend.")
+        model.eval()
+    if not primary.use_crf:
+        return None
+    decoder = deepcopy(primary.crf)
+    states = [m.crf.state_dict() for m in models]
+    decoder.load_state_dict({
+        key: sum(float(w) * state[key].float() for w, state in zip(weights, states))
+        for key in states[0]
+    })
+    return decoder
+
+
 def predict_split_ensemble(
     models: List[MultilingualNER],
     sentences: List[Sentence],
@@ -51,11 +90,12 @@ def predict_split_ensemble(
     retriever=None,
     language: Optional[str] = None,
     context_max_tokens: int = 64,
+    weights: Optional[List[float]] = None,
+    retrieval_kwargs: Optional[dict] = None,
 ) -> List[Tuple[List[str], List[str], List[str]]]:
     """Predict tags using an ensemble of models.
 
-    Averages logits across all models, then decodes with the first model's
-    CRF (if CRF is enabled). Returns a list of
+    Averages emissions and CRF transition scores across all models. Returns a list of
     (tokens, true_tags, pred_tags) per sentence.
 
     Parameters
@@ -89,8 +129,9 @@ def predict_split_ensemble(
     if not models:
         raise ValueError("At least one model is required for ensemble inference.")
 
+    member_weights = normalized_weights(weights, len(models))
     primary_model = models[0]
-    primary_model.eval()
+    decoder = ensemble_crf(models, label2id, member_weights)
     use_amp = amp and str(device).startswith("cuda")
 
     # Attach retrieved context if retriever is provided
@@ -98,11 +139,7 @@ def predict_split_ensemble(
         sentences = retriever.attach_context(
             list(sentences),
             language=language,
-            top_k=5,
-            min_score=0.0,
-            max_entries=3,
-            max_tokens=context_max_tokens,
-            skip_low_confidence=True,
+            **(retrieval_kwargs or {"max_tokens": context_max_tokens}),
         )
 
     dataset = NERDataset(
@@ -126,28 +163,36 @@ def predict_split_ensemble(
     pos = 0
 
     with torch.no_grad():
-        for batch in loader:
+        for batch in tqdm(loader, desc="ensemble", leave=False):
             input_ids = batch["input_ids"].to(device)
             attention_mask = batch["attention_mask"].to(device)
             labels = batch["labels"]
             context_mask = batch["context_mask"].to(device)
 
             # Collect logits from all models
-            all_logits = []
-            for model in models:
+            avg_logits = None
+            for model, weight in zip(models, member_weights):
                 with torch.autocast("cuda", dtype=torch.bfloat16, enabled=use_amp):
                     logits = model(
                         input_ids=input_ids,
                         attention_mask=attention_mask,
                         context_mask=context_mask,
                     )["logits"].float()
-                all_logits.append(logits)
+                if avg_logits is None:
+                    avg_logits = logits.mul(float(weight))
+                else:
+                    avg_logits.add_(logits, alpha=float(weight))
 
-            # Average logits across all models
-            avg_logits = torch.stack(all_logits, dim=0).mean(dim=0)
-
-            # Decode with the primary model's CRF (if enabled)
-            preds = primary_model.decode(avg_logits, (labels != -100).to(device))
+            word_mask = (labels != -100).to(device)
+            if decoder is None:
+                preds = primary_model.decode(avg_logits, word_mask)
+            else:
+                emissions, mask, _ = primary_model._compact(avg_logits, word_mask)
+                paths = decoder.decode(emissions, mask)
+                preds = [
+                    [id2label[p] for p in path[:n]]
+                    for path, n in zip(paths, word_mask.sum(1).tolist())
+                ]
 
             for i in range(labels.shape[0]):
                 lab = labels[i].tolist()

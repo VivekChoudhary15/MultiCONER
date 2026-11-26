@@ -14,6 +14,7 @@ Responsibilities:
 from __future__ import annotations
 
 import json
+import logging
 import math
 import random
 import shutil
@@ -96,8 +97,19 @@ class Trainer:
         self.output_dir.mkdir(parents=True, exist_ok=True)
 
         # Optimizer + scheduler.
+        if not math.isfinite(self.train_cfg.fusion_lr_multiplier) or self.train_cfg.fusion_lr_multiplier <= 0:
+            raise ValueError("fusion_lr_multiplier must be finite and positive")
+        params = self.model.parameters()
+        if self.model.gated_fusion is not None and self.train_cfg.fusion_lr_multiplier != 1.0:
+            fusion_params = list(self.model.gated_fusion.parameters())
+            fusion_ids = {id(p) for p in fusion_params}
+            params = [
+                {"params": [p for p in self.model.parameters() if id(p) not in fusion_ids]},
+                {"params": fusion_params,
+                 "lr": self.train_cfg.learning_rate * self.train_cfg.fusion_lr_multiplier},
+            ]
         self.optimizer = optim.AdamW(
-            self.model.parameters(),
+            params,
             lr=self.train_cfg.learning_rate,
             weight_decay=self.train_cfg.weight_decay,
         )
@@ -259,16 +271,35 @@ class Trainer:
 
         true_tags: List[List[str]] = []
         pred_tags: List[List[str]] = []
+        gate_sum = 0.0
+        gate_count = 0
+        gate_closed = 0
 
         for batch in tqdm(loader, desc="eval", leave=False):
             batch = self._move_batch(batch)
-            with self._autocast():
-                out = self.model(
-                    input_ids=batch["input_ids"],
-                    attention_mask=batch["attention_mask"],
-                    labels=batch["labels"],
-                    context_mask=batch.get("context_mask"),
+            gate_values = []
+            handle = None
+            if self.model.gated_fusion is not None:
+                handle = self.model.gated_fusion.sigmoid.register_forward_hook(
+                    lambda module, inputs, output: gate_values.append(output.detach())
                 )
+            try:
+                with self._autocast():
+                    out = self.model(
+                        input_ids=batch["input_ids"],
+                        attention_mask=batch["attention_mask"],
+                        labels=batch["labels"],
+                        context_mask=batch.get("context_mask"),
+                    )
+            finally:
+                if handle is not None:
+                    handle.remove()
+            if gate_values:
+                valid = (batch["labels"] != -100) & batch["context_mask"].any(1, keepdim=True)
+                gates = gate_values[0].squeeze(-1)[valid].float()
+                gate_sum += gates.sum().item()
+                gate_count += gates.numel()
+                gate_closed += (gates < 0.01).sum().item()
             if out["loss"] is not None:
                 total_loss += out["loss"].item()
                 n_batches += 1
@@ -287,12 +318,22 @@ class Trainer:
         metrics = evaluate_predictions(true_tags, pred_tags)
         metrics["loss"] = avg_loss
         metrics["num_true_tokens"] = sum(len(t) for t in true_tags)
+        if gate_count:
+            metrics["gate_mean"] = gate_sum / gate_count
+            metrics["gate_closed_fraction"] = gate_closed / gate_count
+            logging.getLogger("multiconer_ner").info(
+                "[A4] dev gates on words with context: mean=%.4f fraction_below_0.01=%.4f words=%d",
+                metrics["gate_mean"], metrics["gate_closed_fraction"], gate_count,
+            )
         return metrics
 
     def _log_dev(self, metrics: dict, step: int) -> None:
         f1 = metrics.get("overall_f1", 0.0)
         self.writer.add_scalar("dev/loss", metrics.get("loss", 0.0), step)
         self.writer.add_scalar("dev/overall_f1", f1, step)
+        for name in ("gate_mean", "gate_closed_fraction"):
+            if name in metrics:
+                self.writer.add_scalar(f"dev/{name}", metrics[name], step)
         self.writer.add_scalar(
             "dev/overall_precision", metrics.get("overall_precision", 0.0), step
         )
@@ -487,6 +528,12 @@ class Trainer:
 
     def fit(self) -> dict:
         """Run the full training loop. Returns the training history."""
+        if self.train_cfg.init_from and not self.train_cfg.resume_from and self.global_step == 0:
+            # Keep the starting model as a candidate: adaptation can hurt.
+            initial_metrics = self.evaluate()
+            self._log_dev(initial_metrics, step=0)
+            self._maybe_save_best(initial_metrics, step=0)
+            print(f"Initial checkpoint dev F1 = {self.best_dev_f1:.6f}")
         for epoch in range(self.epoch, self.train_cfg.num_train_epochs):
             self.epoch = epoch + 1
             best_before_epoch = self.best_dev_f1
@@ -555,4 +602,7 @@ class Trainer:
             "global_step": self.global_step,
             "elapsed_seconds": round(time.time() - self.start_time, 2),
         }
+        for name in ("gate_mean", "gate_closed_fraction"):
+            if name in dev_metrics:
+                entry[name] = dev_metrics[name]
         self.history.append(entry)

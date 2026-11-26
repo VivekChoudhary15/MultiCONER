@@ -1,0 +1,14 @@
+Starting en: three xlm-roberta-large members and ensemble evaluation
+GPU: NVIDIA RTX A5000
+0, NVIDIA RTX A5000, 24090 MiB
+[2026-11-18 23:58:49 IST] git=a43e968 run_dir=logs/run_a5_large_20261118_235848/en epochs=5
+[2026-11-18 23:58:49 IST] START 1_seed1 -> logs/run_a5_large_20261118_235848/en/1_seed1.log
+[2026-11-19 01:33:12 IST] DONE 1_seed1 (94 min)
+                                            [A2026-11-19 01:15:19,638 | INFO | multiconer_ner | [A4] dev gates on words with context: mean=0.0000 fraction_below_0.01=1.0000 words=13323
+                                            [A2026-11-19 01:17:22,136 | INFO | multiconer_ner | [A4] dev gates on words with context: mean=0.0000 fraction_below_0.01=1.0000 words=13323
+                                            [A2026-11-19 01:19:09,861 | INFO | multiconer_ner | [A4] dev gates on words with context: mean=0.0000 fraction_below_0.01=1.0000 words=13323
+eval:   0%|          | 0/55 [00:00<?, ?it/s]                                            2026-11-19 01:20:52,145 | INFO | multiconer_ner | [A4] dev gates on words with context: mean=0.0000 fraction_below_0.01=1.0000 words=13323
+2026-11-19 01:21:01,275 | INFO | multiconer_ner | Training complete. Best dev F1: 0.7088
+2026-11-19 01:33:11,210 | INFO | multiconer_ner | POOLED test -> precision=0.6871 recall=0.6895 f1=0.6883
+[2026-11-19 01:33:12 IST] START 2_seed2 -> logs/run_a5_large_20261118_235848/en/2_seed2.log
+GPU: NVIDIA RTX A5000

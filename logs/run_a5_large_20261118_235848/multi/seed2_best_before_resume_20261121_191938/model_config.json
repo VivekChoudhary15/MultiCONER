@@ -1,0 +1,8 @@
+{
+  "model_name": "xlm-roberta-large",
+  "num_labels": 67,
+  "use_crf": true,
+  "coarse_head": true,
+  "use_gated_fusion": true,
+  "gated_fusion_hidden": 256
+}

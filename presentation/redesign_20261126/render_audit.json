@@ -1,0 +1,23 @@
+{
+  "rendered_pages": 24,
+  "word_overlaps": [
+    {
+      "slide": 13,
+      "a": "84.01",
+      "b": "pooled",
+      "intersection_pt": [
+        36.09,
+        3.5
+      ]
+    },
+    {
+      "slide": 13,
+      "a": "84.01",
+      "b": "micro-F1",
+      "intersection_pt": [
+        47.2,
+        3.5
+      ]
+    }
+  ]
+}
